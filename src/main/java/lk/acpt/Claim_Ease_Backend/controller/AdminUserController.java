@@ -1,0 +1,51 @@
+package lk.acpt.Claim_Ease_Backend.controller;
+
+import jakarta.validation.Valid;
+import lk.acpt.Claim_Ease_Backend.dto.common.ApiResponse;
+import lk.acpt.Claim_Ease_Backend.dto.request.CreateStaffUserRequest;
+import lk.acpt.Claim_Ease_Backend.dto.response.UserResponse;
+import lk.acpt.Claim_Ease_Backend.entity.enums.Role;
+import lk.acpt.Claim_Ease_Backend.security.CustomUserDetails;
+import lk.acpt.Claim_Ease_Backend.service.UserService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/v1/admin/users")
+@RequiredArgsConstructor
+@PreAuthorize("hasRole('ADMIN')")
+public class AdminUserController {
+
+    private final UserService userService;
+
+    @GetMapping
+    public ResponseEntity<ApiResponse<List<UserResponse>>> getAllUsers(@RequestParam(required = false) Role role) {
+        return ResponseEntity.ok(ApiResponse.ok(userService.getAllUsers(role)));
+    }
+
+    @PostMapping
+    public ResponseEntity<ApiResponse<UserResponse>> createStaffUser(
+            @Valid @RequestBody CreateStaffUserRequest request,
+            @AuthenticationPrincipal CustomUserDetails actor
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.ok("User created successfully", userService.createStaffUser(request, actor.getId())));
+    }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<ApiResponse<UserResponse>> updateStatus(
+            @PathVariable Long id,
+            @RequestBody Map<String, Boolean> body,
+            @AuthenticationPrincipal CustomUserDetails actor
+    ) {
+        boolean active = Boolean.TRUE.equals(body.get("active"));
+        return ResponseEntity.ok(ApiResponse.ok("User status updated", userService.updateUserStatus(id, active, actor.getId())));
+    }
+}
