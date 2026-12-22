@@ -1,0 +1,15 @@
+package lk.acpt.Claim_Ease_Backend.entity.enums;
+
+public enum ClaimStatus {
+    REPORTED,
+    ASSESSOR_ASSIGNED,
+    ASSESSMENT_SUBMITTED,
+    UNDER_REVIEW,
+    ESTIMATES_REQUESTED,
+    ESTIMATES_SUBMITTED,
+    PENDING_APPROVAL,
+    APPROVED,
+    FINAL_BILL_SUBMITTED,
+    PAID,
+    REJECTED
+}

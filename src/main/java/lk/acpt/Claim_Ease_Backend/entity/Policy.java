@@ -1,0 +1,92 @@
+package lk.acpt.Claim_Ease_Backend.entity;
+
+import jakarta.persistence.*;
+import lk.acpt.Claim_Ease_Backend.entity.enums.CoverType;
+import lk.acpt.Claim_Ease_Backend.entity.enums.PolicyStatus;
+import lk.acpt.Claim_Ease_Backend.entity.enums.VehicleType;
+import lombok.*;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+
+@Entity
+@Table(name = "policies")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class Policy {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "policy_number", nullable = false, unique = true, length = 50)
+    private String policyNumber;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "policyholder_id")
+    private User policyholder;
+
+    @Column(name = "holder_name", nullable = false, length = 120)
+    private String holderName;
+
+    @Column(name = "holder_nic", nullable = false, length = 20)
+    private String holderNic;
+
+    @Column(name = "vehicle_reg_no", nullable = false, length = 30)
+    private String vehicleRegNo;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "vehicle_type", nullable = false, length = 30)
+    private VehicleType vehicleType;
+
+    @Column(name = "vehicle_make", nullable = false, length = 60)
+    private String vehicleMake;
+
+    @Column(name = "vehicle_model", nullable = false, length = 60)
+    private String vehicleModel;
+
+    @Column(name = "vehicle_year", nullable = false)
+    private Integer vehicleYear;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cover_type", nullable = false, length = 30)
+    private CoverType coverType;
+
+    @Column(name = "cover_amount", nullable = false, precision = 15, scale = 2)
+    private BigDecimal coverAmount;
+
+    @Column(name = "excess_amount", nullable = false, precision = 15, scale = 2)
+    @Builder.Default
+    private BigDecimal excessAmount = BigDecimal.ZERO;
+
+    @Column(name = "start_date", nullable = false)
+    private LocalDate startDate;
+
+    @Column(name = "end_date", nullable = false)
+    private LocalDate endDate;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    @Builder.Default
+    private PolicyStatus status = PolicyStatus.ACTIVE;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @PrePersist
+    protected void onCreate() {
+        if (this.createdAt == null) {
+            this.createdAt = Instant.now();
+        }
+        if (this.excessAmount == null) {
+            this.excessAmount = BigDecimal.ZERO;
+        }
+        if (this.status == null) {
+            this.status = PolicyStatus.ACTIVE;
+        }
+    }
+}
