@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
-    <property name="LOG_DIR" value="${LOG_DIR:-logs}"/>
+    <property name="LOG_DIR" value="${LOG_DIR:-/tmp/claimease-logs}"/>
     <property name="LOG_PATTERN"
               value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [trace=%X{traceId:-none}] %logger{36} - %msg%n"/>
 
