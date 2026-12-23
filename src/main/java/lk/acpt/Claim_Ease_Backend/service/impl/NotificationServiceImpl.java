@@ -35,6 +35,12 @@ public class NotificationServiceImpl implements NotificationService {
     @Override
     @Transactional
     public void notifyUser(User recipient, Claim claim, String title, String message, NotificationType type, boolean sendExternal) {
+        notifyUser(recipient, claim, resolveEventCode(claim, type), title, message, type, sendExternal);
+    }
+
+    @Override
+    @Transactional
+    public void notifyUser(User recipient, Claim claim, String explicitEventCode, String title, String message, NotificationType type, boolean sendExternal) {
         if (recipient == null) return;
         Notification notification = Notification.builder()
                 .user(recipient)
@@ -48,7 +54,9 @@ public class NotificationServiceImpl implements NotificationService {
         notificationRepository.save(notification);
 
         if (sendExternal) {
-            String eventCode = resolveEventCode(claim, type);
+            String eventCode = (explicitEventCode != null && !explicitEventCode.isBlank())
+                    ? explicitEventCode.trim().toUpperCase()
+                    : resolveEventCode(claim, type);
             Optional<NotificationTemplate> tplOpt = templateRepository.findByEventCodeIgnoreCase(eventCode);
 
             Map<String, String> vars = buildVars(recipient, claim, message);
@@ -107,8 +115,17 @@ public class NotificationServiceImpl implements NotificationService {
         vars.put("claim_number", claim != null ? claim.getClaimNumber() : "");
         vars.put("vehicle_reg", claim != null && claim.getPolicy() != null ? claim.getPolicy().getVehicleRegNo() : "");
         vars.put("status", claim != null ? claim.getStatus().name() : "");
-        vars.put("amount", claim != null && claim.getApprovedAmount() != null ? "Rs. " + claim.getApprovedAmount() : "");
+        String amountStr = "";
+        if (claim != null) {
+            if (claim.getApprovedAmount() != null) {
+                amountStr = "Rs. " + claim.getApprovedAmount();
+            } else if (claim.getRecommendedAmount() != null) {
+                amountStr = "Rs. " + claim.getRecommendedAmount();
+            }
+        }
+        vars.put("amount", amountStr);
         vars.put("reason", claim != null && claim.getRejectionReason() != null ? claim.getRejectionReason() : fallbackMessage);
+        vars.put("message", fallbackMessage != null ? fallbackMessage : "");
         vars.put("assessor_name", claim != null && claim.getAssignedAssessor() != null ? claim.getAssignedAssessor().getUser().getFullName() : "");
         vars.put("district", claim != null ? claim.getDistrict() : "");
         return vars;

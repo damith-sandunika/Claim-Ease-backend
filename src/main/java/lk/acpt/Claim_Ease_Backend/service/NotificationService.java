@@ -9,6 +9,7 @@ import java.util.List;
 
 public interface NotificationService {
     void notifyUser(User recipient, Claim claim, String title, String message, NotificationType type, boolean sendEmail);
+    void notifyUser(User recipient, Claim claim, String eventCode, String title, String message, NotificationType type, boolean sendEmail);
     List<NotificationResponse> getUserNotifications(Long userId);
     long getUnreadCount(Long userId);
     void markAsRead(Long notificationId, Long userId);

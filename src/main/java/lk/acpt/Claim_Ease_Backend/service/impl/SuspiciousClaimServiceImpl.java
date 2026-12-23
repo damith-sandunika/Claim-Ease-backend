@@ -64,6 +64,7 @@ public class SuspiciousClaimServiceImpl implements SuspiciousClaimService {
         for (User manager : managers) {
             notificationService.notifyUser(
                     manager, saved,
+                    "SUSPICIOUS_FLAGGED",
                     "Suspicious Claim Flagged: " + saved.getClaimNumber(),
                     actor.getFullName() + " flagged claim " + saved.getClaimNumber()
                             + " (" + request.getCategory() + "): " + request.getReason(),
@@ -101,6 +102,7 @@ public class SuspiciousClaimServiceImpl implements SuspiciousClaimService {
             claim.setRejectionReason("Rejected following suspicious claim investigation: " + request.getNotes().trim());
             notificationService.notifyUser(
                     claim.getPolicyholder(), claim,
+                    "CLAIM_REJECTED",
                     "Claim Rejected: " + claim.getClaimNumber(),
                     claim.getRejectionReason(),
                     NotificationType.STATUS_UPDATE, true

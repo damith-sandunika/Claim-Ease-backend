@@ -69,6 +69,7 @@ public class EstimateServiceImpl implements EstimateService {
 
                 notificationService.notifyUser(
                         garage.getUser(), claim,
+                        "ESTIMATE_REQUESTED",
                         "Repair Estimate Requested: " + claim.getClaimNumber(),
                         "Please submit an itemized repair estimate for vehicle " + claim.getPolicy().getVehicleRegNo() + ".",
                         NotificationType.ASSIGNMENT, true
@@ -147,6 +148,7 @@ public class EstimateServiceImpl implements EstimateService {
         if (claim.getAssignedOfficer() != null) {
             notificationService.notifyUser(
                     claim.getAssignedOfficer(), claim,
+                    "ESTIMATE_SUBMITTED",
                     "Garage Estimate Received: " + claim.getClaimNumber(),
                     garage.getName() + " submitted an estimate of Rs. " + total + ".",
                     NotificationType.STATUS_UPDATE, true
@@ -277,6 +279,7 @@ public class EstimateServiceImpl implements EstimateService {
 
         notificationService.notifyUser(
                 claim.getPolicyholder(), claim,
+                "FINAL_BILL_SUBMITTED",
                 "Repairs Completed & Final Bill Submitted: " + claim.getClaimNumber(),
                 garage.getName() + " has submitted the final repair bill of Rs. " + request.getFinalAmount() + " for settlement.",
                 NotificationType.STATUS_UPDATE, true

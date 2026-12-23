@@ -78,6 +78,7 @@ public class ApprovalServiceImpl implements ApprovalService {
 
             notificationService.notifyUser(
                     claim.getPolicyholder(), claim,
+                    "CLAIM_APPROVED",
                     "Claim Approved: " + claim.getClaimNumber(),
                     "Your claim has been approved for Rs. " + recommendedAmount + ". The selected garage can now proceed with repairs.",
                     NotificationType.STATUS_UPDATE, true
@@ -102,6 +103,7 @@ public class ApprovalServiceImpl implements ApprovalService {
         for (User approver : approvers) {
             notificationService.notifyUser(
                     approver, claim,
+                    "APPROVAL_REQUIRED",
                     "Approval Required: " + claim.getClaimNumber(),
                     "Claim " + claim.getClaimNumber() + " (Rs. " + recommendedAmount + ") requires your approval.",
                     NotificationType.APPROVAL_REQUIRED, true
@@ -162,6 +164,7 @@ public class ApprovalServiceImpl implements ApprovalService {
 
             notificationService.notifyUser(
                     claim.getPolicyholder(), claim,
+                    "CLAIM_APPROVED",
                     "Claim Approved: " + claim.getClaimNumber(),
                     "Your claim has been approved for Rs. " + claim.getApprovedAmount() + ".",
                     NotificationType.STATUS_UPDATE, true
@@ -176,6 +179,7 @@ public class ApprovalServiceImpl implements ApprovalService {
 
             notificationService.notifyUser(
                     claim.getPolicyholder(), claim,
+                    "CLAIM_REJECTED",
                     "Claim Rejected: " + claim.getClaimNumber(),
                     "Your claim was rejected. Reason: " + claim.getRejectionReason(),
                     NotificationType.STATUS_UPDATE, true
@@ -190,6 +194,7 @@ public class ApprovalServiceImpl implements ApprovalService {
             if (claim.getAssignedOfficer() != null) {
                 notificationService.notifyUser(
                         claim.getAssignedOfficer(), claim,
+                        "CLAIM_RETURNED",
                         "Claim Returned for Revision: " + claim.getClaimNumber(),
                         approver.getFullName() + " returned the claim for revision: " + request.getComments(),
                         NotificationType.STATUS_UPDATE, true

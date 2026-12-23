@@ -136,6 +136,7 @@ public class ClaimServiceImpl implements ClaimService {
         try {
             notificationService.notifyUser(
                     policyholder, saved,
+                    "CLAIM_SUBMITTED",
                     "Claim " + saved.getClaimNumber() + " Submitted",
                     "Your accident claim for " + policy.getVehicleRegNo() + " has been received. Current status: " + saved.getStatus() + ".",
                     NotificationType.STATUS_UPDATE, true
@@ -148,6 +149,7 @@ public class ClaimServiceImpl implements ClaimService {
 
                 notificationService.notifyUser(
                         assessor.getUser(), saved,
+                        "ASSESSOR_ASSIGNED",
                         "New Accident Case Assigned: " + saved.getClaimNumber(),
                         "You have been assigned to inspect " + policy.getVehicleRegNo() + " at " + saved.getLocationAddress() + ", " + saved.getDistrict() + ".",
                         NotificationType.ASSIGNMENT, true
@@ -272,12 +274,14 @@ public class ClaimServiceImpl implements ClaimService {
 
         notificationService.notifyUser(
                 assessor.getUser(), saved,
+                "ASSESSOR_ASSIGNED",
                 "Case Assigned: " + saved.getClaimNumber(),
                 "You have been assigned to inspect claim " + saved.getClaimNumber() + " at " + saved.getLocationAddress() + ".",
                 NotificationType.ASSIGNMENT, true
         );
         notificationService.notifyUser(
                 saved.getPolicyholder(), saved,
+                "ASSESSOR_ASSIGNED",
                 "Assessor Assigned to " + saved.getClaimNumber(),
                 "Assessor " + assessor.getUser().getFullName() + " has been assigned to your claim.",
                 NotificationType.STATUS_UPDATE, true
@@ -345,6 +349,7 @@ public class ClaimServiceImpl implements ClaimService {
 
         notificationService.notifyUser(
                 claim.getPolicyholder(), claim,
+                "ASSESSMENT_SUBMITTED",
                 "Site Assessment Completed: " + claim.getClaimNumber(),
                 "The assessor has submitted the inspection report for your claim. A claims officer will now review it.",
                 NotificationType.STATUS_UPDATE, true
@@ -388,8 +393,15 @@ public class ClaimServiceImpl implements ClaimService {
         String notifMsg = target == ClaimStatus.REJECTED
                 ? "Your claim " + saved.getClaimNumber() + " was rejected. Reason: " + saved.getRejectionReason()
                 : "Your claim " + saved.getClaimNumber() + " status is now " + target + ".";
+        String eventCode = switch (target) {
+            case REJECTED -> "CLAIM_REJECTED";
+            case APPROVED -> "CLAIM_APPROVED";
+            case PAID -> "PAYMENT_RECORDED";
+            default -> "CLAIM_STATUS_UPDATE";
+        };
         notificationService.notifyUser(
                 saved.getPolicyholder(), saved,
+                eventCode,
                 "Claim Status Update: " + saved.getClaimNumber(),
                 notifMsg, NotificationType.STATUS_UPDATE, true
         );

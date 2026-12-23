@@ -255,7 +255,6 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     private void seedDefaultNotificationTemplates() {
-        if (templateRepository.count() > 0) return;
         List<NotificationTemplate> templates = List.of(
                 NotificationTemplate.builder()
                         .eventCode("CLAIM_SUBMITTED")
@@ -320,10 +319,58 @@ public class DataSeeder implements CommandLineRunner {
                         .smsBody("ClaimEase: Claim {claim_number} is SETTLED & PAID ({amount}). Thank you for insuring with us.")
                         .emailSubject("Claim Settled & Paid: {claim_number}")
                         .emailBody("Dear {customer_name},\n\nYour claim {claim_number} ({vehicle_reg}) has been settled with a payout of {amount}.\nYou can download your settlement voucher from the ClaimEase portal.\n\nClaimEase Team")
+                        .smsEnabled(true).emailEnabled(true).build(),
+                NotificationTemplate.builder()
+                        .eventCode("ESTIMATE_SUBMITTED")
+                        .name("Garage Estimate Submitted")
+                        .description("Sent to the assigned Claims Officer when a garage submits a repair quote")
+                        .smsBody("ClaimEase: A garage repair estimate was submitted for claim {claim_number} ({vehicle_reg}). {reason}")
+                        .emailSubject("Garage Estimate Received: {claim_number}")
+                        .emailBody("Dear {customer_name},\n\n{reason}\nPlease review and compare quotes for claim {claim_number} ({vehicle_reg}) in the Claims Officer portal.\n\nClaimEase Team")
+                        .smsEnabled(true).emailEnabled(true).build(),
+                NotificationTemplate.builder()
+                        .eventCode("APPROVAL_REQUIRED")
+                        .name("Manager Approval Required")
+                        .description("Sent to Claims Managers / Approvers when a claim requires tier approval")
+                        .smsBody("ClaimEase: Claim {claim_number} ({vehicle_reg}) for {amount} requires your approval in the portal.")
+                        .emailSubject("Approval Required: {claim_number}")
+                        .emailBody("Dear {customer_name},\n\nClaim {claim_number} for vehicle {vehicle_reg} ({amount}) has been routed for your approval.\n\nClaimEase Team")
+                        .smsEnabled(true).emailEnabled(true).build(),
+                NotificationTemplate.builder()
+                        .eventCode("CLAIM_RETURNED")
+                        .name("Claim Returned for Revision")
+                        .description("Sent to the Claims Officer when a manager returns a claim for revision")
+                        .smsBody("ClaimEase: Claim {claim_number} was returned for revision. Notes: {reason}")
+                        .emailSubject("Claim Returned for Revision: {claim_number}")
+                        .emailBody("Dear {customer_name},\n\nClaim {claim_number} ({vehicle_reg}) was returned for revision.\nComments: {reason}\n\nClaimEase Team")
+                        .smsEnabled(true).emailEnabled(true).build(),
+                NotificationTemplate.builder()
+                        .eventCode("FINAL_BILL_SUBMITTED")
+                        .name("Final Repair Bill Submitted")
+                        .description("Sent to policyholder when the garage completes repairs and submits the final invoice")
+                        .smsBody("ClaimEase: Repairs completed for {claim_number} ({vehicle_reg}). Final bill submitted for settlement.")
+                        .emailSubject("Final Repair Bill Submitted: {claim_number}")
+                        .emailBody("Dear {customer_name},\n\n{reason}\nClaim {claim_number} ({vehicle_reg}) is now ready for final payment settlement.\n\nClaimEase Team")
+                        .smsEnabled(true).emailEnabled(true).build(),
+                NotificationTemplate.builder()
+                        .eventCode("CLAIM_STATUS_UPDATE")
+                        .name("General Claim Status Update")
+                        .description("Sent to policyholder for intermediate workflow status updates (e.g., Under Review, Repair In Progress)")
+                        .smsBody("ClaimEase: Your claim {claim_number} ({vehicle_reg}) status is now {status}.")
+                        .emailSubject("Claim Status Update: {claim_number}")
+                        .emailBody("Dear {customer_name},\n\nYour claim {claim_number} for vehicle {vehicle_reg} has been updated to status: {status}.\n\nClaimEase Team")
                         .smsEnabled(true).emailEnabled(true).build()
         );
-        templateRepository.saveAll(templates);
-        log.info("Seeded {} default SMS/Email notification templates", templates.size());
+        int seeded = 0;
+        for (NotificationTemplate tpl : templates) {
+            if (templateRepository.findByEventCodeIgnoreCase(tpl.getEventCode()).isEmpty()) {
+                templateRepository.save(tpl);
+                seeded++;
+            }
+        }
+        if (seeded > 0) {
+            log.info("Seeded {} default SMS/Email notification templates", seeded);
+        }
     }
 
     private void seedSampleNotificationLogs() {

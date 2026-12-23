@@ -89,6 +89,7 @@ public class PaymentServiceImpl implements PaymentService {
 
         notificationService.notifyUser(
                 claim.getPolicyholder(), claim,
+                "PAYMENT_RECORDED",
                 "Claim Settled & Paid: " + claim.getClaimNumber(),
                 "Payment of Rs. " + savedPayment.getAmount() + " (Ref: " + savedPayment.getReferenceNumber()
                         + ") has been recorded to " + savedPayment.getRecipientName() + ". Your claim is now settled.",
