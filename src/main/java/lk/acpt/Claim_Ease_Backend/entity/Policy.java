@@ -1,9 +1,7 @@
 package lk.acpt.Claim_Ease_Backend.entity;
 
 import jakarta.persistence.*;
-import lk.acpt.Claim_Ease_Backend.entity.enums.CoverType;
 import lk.acpt.Claim_Ease_Backend.entity.enums.PolicyStatus;
-import lk.acpt.Claim_Ease_Backend.entity.enums.VehicleType;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -39,9 +37,8 @@ public class Policy {
     @Column(name = "vehicle_reg_no", nullable = false, length = 30)
     private String vehicleRegNo;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "vehicle_type", nullable = false, length = 30)
-    private VehicleType vehicleType;
+    @Column(name = "vehicle_type", nullable = false, length = 40)
+    private String vehicleType;
 
     @Column(name = "vehicle_make", nullable = false, length = 60)
     private String vehicleMake;
@@ -52,9 +49,8 @@ public class Policy {
     @Column(name = "vehicle_year", nullable = false)
     private Integer vehicleYear;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "cover_type", nullable = false, length = 30)
-    private CoverType coverType;
+    @Column(name = "cover_type", nullable = false, length = 50)
+    private String coverType;
 
     @Column(name = "cover_amount", nullable = false, precision = 15, scale = 2)
     private BigDecimal coverAmount;

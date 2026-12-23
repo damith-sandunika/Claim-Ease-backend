@@ -1,9 +1,7 @@
 package lk.acpt.Claim_Ease_Backend.dto.request;
 
 import jakarta.validation.constraints.*;
-import lk.acpt.Claim_Ease_Backend.entity.enums.CoverType;
 import lk.acpt.Claim_Ease_Backend.entity.enums.PolicyStatus;
-import lk.acpt.Claim_Ease_Backend.entity.enums.VehicleType;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -25,8 +23,8 @@ public class PolicyRequest {
     @NotBlank(message = "Vehicle registration number is required")
     private String vehicleRegNo;
 
-    @NotNull(message = "Vehicle type is required")
-    private VehicleType vehicleType;
+    @NotBlank(message = "Vehicle type is required")
+    private String vehicleType;
 
     @NotBlank(message = "Vehicle make is required")
     private String vehicleMake;
@@ -39,8 +37,8 @@ public class PolicyRequest {
     @Max(2035)
     private Integer vehicleYear;
 
-    @NotNull(message = "Cover type is required")
-    private CoverType coverType;
+    @NotBlank(message = "Cover type is required")
+    private String coverType;
 
     @NotNull(message = "Cover amount is required")
     @DecimalMin(value = "1.00", message = "Cover amount must be positive")

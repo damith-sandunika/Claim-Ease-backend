@@ -1,8 +1,6 @@
 package lk.acpt.Claim_Ease_Backend.dto.response;
 
-import lk.acpt.Claim_Ease_Backend.entity.enums.CoverType;
 import lk.acpt.Claim_Ease_Backend.entity.enums.PolicyStatus;
-import lk.acpt.Claim_Ease_Backend.entity.enums.VehicleType;
 import lombok.Builder;
 import lombok.Data;
 
@@ -19,11 +17,11 @@ public class PolicyResponse {
     private String holderName;
     private String holderNic;
     private String vehicleRegNo;
-    private VehicleType vehicleType;
+    private String vehicleType;
     private String vehicleMake;
     private String vehicleModel;
     private Integer vehicleYear;
-    private CoverType coverType;
+    private String coverType;
     private BigDecimal coverAmount;
     private BigDecimal excessAmount;
     private LocalDate startDate;

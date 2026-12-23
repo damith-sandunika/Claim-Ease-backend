@@ -37,6 +37,8 @@ public class DataSeeder implements CommandLineRunner {
     private final NotificationRepository notificationRepository;
     private final NotificationTemplateRepository templateRepository;
     private final NotificationLogRepository notificationLogRepository;
+    private final VehicleTypeConfigRepository vehicleTypeRepo;
+    private final CoverTypeConfigRepository coverTypeRepo;
     private final AuditLogRepository auditLogRepository;
     private final PasswordEncoder passwordEncoder;
 
@@ -57,9 +59,33 @@ public class DataSeeder implements CommandLineRunner {
     public void run(String... args) {
         User admin = seedAdminUser();
         List<ApprovalRule> rules = seedDefaultApprovalRules();
+        seedDefaultMasterTypes();
         seedDefaultNotificationTemplates();
         seedDemoData(admin, rules);
         seedSampleNotificationLogs();
+    }
+
+    private void seedDefaultMasterTypes() {
+        if (vehicleTypeRepo.count() == 0) {
+            vehicleTypeRepo.saveAll(List.of(
+                    VehicleTypeConfig.builder().code("CAR").name("Car").description("Private passenger sedan / hatchback").isActive(true).build(),
+                    VehicleTypeConfig.builder().code("SUV").name("SUV / Jeep").description("Sport utility & 4x4 vehicles").isActive(true).build(),
+                    VehicleTypeConfig.builder().code("VAN").name("Van").description("Passenger or dual-purpose van").isActive(true).build(),
+                    VehicleTypeConfig.builder().code("MOTORCYCLE").name("Motorcycle").description("Two-wheelers & scooters").isActive(true).build(),
+                    VehicleTypeConfig.builder().code("THREE_WHEELER").name("Three-Wheeler").description("Tuk-tuk / auto rickshaw").isActive(true).build(),
+                    VehicleTypeConfig.builder().code("LORRY").name("Lorry / Truck").description("Commercial goods carrier").isActive(true).build(),
+                    VehicleTypeConfig.builder().code("BUS").name("Bus / Coach").description("Public or private passenger bus").isActive(true).build()
+            ));
+            log.info("Seeded default Sri Lankan vehicle types");
+        }
+        if (coverTypeRepo.count() == 0) {
+            coverTypeRepo.saveAll(List.of(
+                    CoverTypeConfig.builder().code("COMPREHENSIVE").name("Comprehensive Cover").description("Full own-damage, theft, fire & third-party liability").isActive(true).build(),
+                    CoverTypeConfig.builder().code("THIRD_PARTY").name("Third-Party Only").description("Mandatory statutory third-party injury & property cover").isActive(true).build(),
+                    CoverTypeConfig.builder().code("THIRD_PARTY_FIRE_THEFT").name("Third-Party Fire & Theft").description("Third-party liability plus fire & theft protection").isActive(true).build()
+            ));
+            log.info("Seeded default Sri Lankan cover types");
+        }
     }
 
     private void seedDefaultNotificationTemplates() {
@@ -291,11 +317,11 @@ public class DataSeeder implements CommandLineRunner {
                 .holderName(customer1.getFullName())
                 .holderNic(customer1.getNicNumber())
                 .vehicleRegNo("WP CAB-4582")
-                .vehicleType(VehicleType.CAR)
+                .vehicleType("CAR")
                 .vehicleMake("Toyota")
                 .vehicleModel("Axio")
                 .vehicleYear(2019)
-                .coverType(CoverType.COMPREHENSIVE)
+                .coverType("COMPREHENSIVE")
                 .coverAmount(new BigDecimal("6500000.00"))
                 .excessAmount(new BigDecimal("25000.00"))
                 .startDate(LocalDate.now().minusMonths(4))
@@ -309,11 +335,11 @@ public class DataSeeder implements CommandLineRunner {
                 .holderName(customer2.getFullName())
                 .holderNic(customer2.getNicNumber())
                 .vehicleRegNo("CP BAA-7721")
-                .vehicleType(VehicleType.SUV)
+                .vehicleType("SUV")
                 .vehicleMake("Honda")
                 .vehicleModel("Vezel")
                 .vehicleYear(2021)
-                .coverType(CoverType.COMPREHENSIVE)
+                .coverType("COMPREHENSIVE")
                 .coverAmount(new BigDecimal("9000000.00"))
                 .excessAmount(new BigDecimal("35000.00"))
                 .startDate(LocalDate.now().minusMonths(2))
@@ -328,11 +354,11 @@ public class DataSeeder implements CommandLineRunner {
                 .holderName(customer1.getFullName())
                 .holderNic(customer1.getNicNumber())
                 .vehicleRegNo("WP KQ-9910")
-                .vehicleType(VehicleType.THREE_WHEELER)
+                .vehicleType("THREE_WHEELER")
                 .vehicleMake("Bajaj")
                 .vehicleModel("RE 4S")
                 .vehicleYear(2020)
-                .coverType(CoverType.THIRD_PARTY)
+                .coverType("THIRD_PARTY")
                 .coverAmount(new BigDecimal("1200000.00"))
                 .excessAmount(new BigDecimal("10000.00"))
                 .startDate(LocalDate.now().minusMonths(1))

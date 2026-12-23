@@ -3,6 +3,8 @@ package lk.acpt.Claim_Ease_Backend.controller;
 import jakarta.validation.Valid;
 import lk.acpt.Claim_Ease_Backend.dto.common.ApiResponse;
 import lk.acpt.Claim_Ease_Backend.dto.request.CreateStaffUserRequest;
+import lk.acpt.Claim_Ease_Backend.dto.response.PolicyholderDetailResponse;
+import lk.acpt.Claim_Ease_Backend.dto.response.PolicyholderSummaryResponse;
 import lk.acpt.Claim_Ease_Backend.dto.response.UserResponse;
 import lk.acpt.Claim_Ease_Backend.entity.enums.Role;
 import lk.acpt.Claim_Ease_Backend.security.CustomUserDetails;
@@ -28,6 +30,21 @@ public class AdminUserController {
     @GetMapping
     public ResponseEntity<ApiResponse<List<UserResponse>>> getAllUsers(@RequestParam(required = false) Role role) {
         return ResponseEntity.ok(ApiResponse.ok(userService.getAllUsers(role)));
+    }
+
+    @GetMapping("/staff")
+    public ResponseEntity<ApiResponse<List<UserResponse>>> getStaffUsers(@RequestParam(required = false) Role role) {
+        return ResponseEntity.ok(ApiResponse.ok(userService.getStaffUsers(role)));
+    }
+
+    @GetMapping("/policyholders")
+    public ResponseEntity<ApiResponse<List<PolicyholderSummaryResponse>>> getPolicyholders() {
+        return ResponseEntity.ok(ApiResponse.ok(userService.getPolicyholders()));
+    }
+
+    @GetMapping("/policyholders/{id}")
+    public ResponseEntity<ApiResponse<PolicyholderDetailResponse>> getPolicyholderDetail(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.ok(userService.getPolicyholderDetail(id)));
     }
 
     @PostMapping

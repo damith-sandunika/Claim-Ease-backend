@@ -76,7 +76,7 @@ public class ReportServiceImpl implements ReportService {
                 .toList();
 
         List<ReportSummaryResponse.GroupMetric> byVehicle = claims.stream()
-                .collect(Collectors.groupingBy(c -> c.getPolicy().getVehicleType().name()))
+                .collect(Collectors.groupingBy(c -> c.getPolicy().getVehicleType()))
                 .entrySet().stream()
                 .map(e -> ReportSummaryResponse.GroupMetric.builder()
                         .label(e.getKey())
@@ -139,7 +139,7 @@ public class ReportServiceImpl implements ReportService {
                 })
                 .filter(c -> district == null || district.isBlank() || district.equalsIgnoreCase(c.getDistrict()))
                 .filter(c -> vehicleType == null || vehicleType.isBlank()
-                        || vehicleType.equalsIgnoreCase(c.getPolicy().getVehicleType().name()))
+                        || vehicleType.equalsIgnoreCase(c.getPolicy().getVehicleType()))
                 .toList();
     }
 
