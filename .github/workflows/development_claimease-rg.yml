@@ -60,3 +60,4 @@ jobs:
           app-name: 'claimease-rg'
           slot-name: 'Production'
           package: 'Claim-Ease-Backend-0.0.1-SNAPSHOT.jar'
+          type: 'jar'
