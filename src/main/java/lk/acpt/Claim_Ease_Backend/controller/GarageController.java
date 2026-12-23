@@ -3,6 +3,8 @@ package lk.acpt.Claim_Ease_Backend.controller;
 import jakarta.validation.Valid;
 import lk.acpt.Claim_Ease_Backend.dto.common.ApiResponse;
 import lk.acpt.Claim_Ease_Backend.dto.request.CreateGarageRequest;
+import lk.acpt.Claim_Ease_Backend.dto.request.UpdateGarageRequest;
+import lk.acpt.Claim_Ease_Backend.dto.response.GarageDetailResponse;
 import lk.acpt.Claim_Ease_Backend.dto.response.GarageResponse;
 import lk.acpt.Claim_Ease_Backend.security.CustomUserDetails;
 import lk.acpt.Claim_Ease_Backend.service.GarageService;
@@ -32,6 +34,12 @@ public class GarageController {
         return ResponseEntity.ok(ApiResponse.ok(garageService.getAllGarages(district, approvedOnly)));
     }
 
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('CLAIMS_OFFICER','CLAIMS_MANAGER','ADMIN')")
+    public ResponseEntity<ApiResponse<GarageDetailResponse>> getGarageDetail(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.ok(garageService.getGarageDetail(id)));
+    }
+
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<GarageResponse>> createGarage(
@@ -40,6 +48,16 @@ public class GarageController {
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok("Garage registered", garageService.createGarage(request, actor.getId())));
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<GarageResponse>> updateGarage(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateGarageRequest request,
+            @AuthenticationPrincipal CustomUserDetails actor
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok("Garage updated", garageService.updateGarage(id, request, actor.getId())));
     }
 
     @PatchMapping("/{id}/approval")
