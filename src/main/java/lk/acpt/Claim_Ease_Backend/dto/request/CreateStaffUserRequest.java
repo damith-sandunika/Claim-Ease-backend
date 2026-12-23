@@ -7,6 +7,8 @@ import jakarta.validation.constraints.Size;
 import lk.acpt.Claim_Ease_Backend.entity.enums.Role;
 import lombok.Data;
 
+import java.time.LocalDate;
+
 @Data
 public class CreateStaffUserRequest {
     @NotBlank(message = "Full name is required")
@@ -25,6 +27,15 @@ public class CreateStaffUserRequest {
 
     private String nicNumber;
     private String address;
+    private String employeeCode;
+    private String department;
+    private String designation;
+    private String branch;
+    private LocalDate joinedDate;
+    private LocalDate dateOfBirth;
+    private String emergencyContactName;
+    private String emergencyContactPhone;
+    private String staffNotes;
 
     @NotNull(message = "Role is required")
     private Role role;

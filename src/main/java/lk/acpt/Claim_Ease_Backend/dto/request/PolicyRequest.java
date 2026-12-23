@@ -9,7 +9,7 @@ import java.time.LocalDate;
 
 @Data
 public class PolicyRequest {
-    @NotBlank(message = "Policy number is required")
+    // Optional: auto-generated sequentially as POL-1, POL-2, ... if left blank
     private String policyNumber;
 
     private String holderName;

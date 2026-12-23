@@ -16,6 +16,7 @@ import lk.acpt.Claim_Ease_Backend.repository.PolicyRepository;
 import lk.acpt.Claim_Ease_Backend.repository.UserRepository;
 import lk.acpt.Claim_Ease_Backend.service.AuditLogService;
 import lk.acpt.Claim_Ease_Backend.service.PolicyService;
+import lk.acpt.Claim_Ease_Backend.util.ClaimNumberGenerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,7 +36,12 @@ public class PolicyServiceImpl implements PolicyService {
     @Override
     @Transactional
     public PolicyResponse createPolicy(PolicyRequest request, Long actorId) {
-        if (policyRepository.existsByPolicyNumberIgnoreCase(request.getPolicyNumber().trim())) {
+        String policyNumber = (request.getPolicyNumber() != null && !request.getPolicyNumber().isBlank())
+                ? request.getPolicyNumber().trim().toUpperCase()
+                : ClaimNumberGenerator.nextCode("POL-", policyRepository.findAll().stream()
+                        .map(Policy::getPolicyNumber).toList());
+
+        if (policyRepository.existsByPolicyNumberIgnoreCase(policyNumber)) {
             throw new DuplicateResourceException("Policy number already exists");
         }
         if (request.getEndDate().isBefore(request.getStartDate())) {
@@ -62,7 +68,7 @@ public class PolicyServiceImpl implements PolicyService {
         }
 
         Policy policy = Policy.builder()
-                .policyNumber(request.getPolicyNumber().trim().toUpperCase())
+                .policyNumber(policyNumber)
                 .policyholder(policyholder)
                 .holderName(hName.trim())
                 .holderNic(hNic.trim().toUpperCase())

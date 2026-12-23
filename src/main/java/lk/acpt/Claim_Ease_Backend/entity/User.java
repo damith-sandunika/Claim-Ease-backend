@@ -5,6 +5,7 @@ import lk.acpt.Claim_Ease_Backend.entity.enums.Role;
 import lombok.*;
 
 import java.time.Instant;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "users")
@@ -36,6 +37,33 @@ public class User {
 
     @Column(length = 255)
     private String address;
+
+    @Column(name = "employee_code", unique = true, length = 30)
+    private String employeeCode;
+
+    @Column(length = 80)
+    private String department;
+
+    @Column(length = 80)
+    private String designation;
+
+    @Column(length = 80)
+    private String branch;
+
+    @Column(name = "joined_date")
+    private LocalDate joinedDate;
+
+    @Column(name = "date_of_birth")
+    private LocalDate dateOfBirth;
+
+    @Column(name = "emergency_contact_name", length = 120)
+    private String emergencyContactName;
+
+    @Column(name = "emergency_contact_phone", length = 20)
+    private String emergencyContactPhone;
+
+    @Column(name = "staff_notes", columnDefinition = "TEXT")
+    private String staffNotes;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)

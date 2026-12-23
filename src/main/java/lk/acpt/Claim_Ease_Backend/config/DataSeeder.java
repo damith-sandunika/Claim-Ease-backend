@@ -66,13 +66,74 @@ public class DataSeeder implements CommandLineRunner {
         seedDefaultDocumentLayouts();
         seedDefaultNotificationTemplates();
         seedDemoData(admin, rules);
+        normalizeLegacyReferenceNumbers();
         seedMissingClaimAuditHistory();
         seedSampleNotificationLogs();
     }
 
+    private void normalizeLegacyReferenceNumbers() {
+        // Normalize legacy POL-2026-100001 -> POL-1, POL-2, ...
+        List<Policy> allPolicies = policyRepository.findAll();
+        allPolicies.sort(java.util.Comparator.comparing(Policy::getId));
+        int polCounter = 0;
+        for (Policy p : allPolicies) {
+            polCounter++;
+            if (p.getPolicyNumber() != null && p.getPolicyNumber().matches("POL-\\d{4}-\\d+")) {
+                String clean = "POL-" + polCounter;
+                if (!policyRepository.existsByPolicyNumberIgnoreCase(clean)) {
+                    p.setPolicyNumber(clean);
+                    policyRepository.save(p);
+                }
+            }
+        }
+
+        // Normalize legacy CLM-2026-10001 -> CLM-1, CLM-2, ...
+        List<Claim> allClaims = claimRepository.findAll();
+        allClaims.sort(java.util.Comparator.comparing(Claim::getId));
+        int clmCounter = 0;
+        for (Claim c : allClaims) {
+            clmCounter++;
+            if (c.getClaimNumber() != null && c.getClaimNumber().matches("CLM-\\d{4}-\\d+")) {
+                String clean = "CLM-" + clmCounter;
+                if (allClaims.stream().noneMatch(other -> clean.equalsIgnoreCase(other.getClaimNumber()))) {
+                    c.setClaimNumber(clean);
+                    claimRepository.save(c);
+                }
+            }
+        }
+
+        // Assign sequential EMP-1, EMP-2, ... to staff members missing employeeCode
+        List<User> allUsers = userRepository.findAll();
+        allUsers.sort(java.util.Comparator.comparing(User::getId));
+        for (User u : allUsers) {
+            if (u.getRole() != Role.POLICYHOLDER && u.getRole() != Role.GARAGE
+                    && (u.getEmployeeCode() == null || u.getEmployeeCode().isBlank())) {
+                String code = lk.acpt.Claim_Ease_Backend.util.ClaimNumberGenerator.nextCode(
+                        "EMP-",
+                        allUsers.stream().map(User::getEmployeeCode).toList()
+                );
+                u.setEmployeeCode(code);
+                if (u.getBranch() == null) u.setBranch("Colombo Head Office");
+                if (u.getDepartment() == null) {
+                    u.setDepartment(switch (u.getRole()) {
+                        case ADMIN -> "Administration";
+                        case CLAIMS_MANAGER -> "Claims Management";
+                        case CLAIMS_OFFICER -> "Claims Operations";
+                        case ASSESSOR -> "Field Assessment";
+                        default -> "Operations";
+                    });
+                }
+                if (u.getDesignation() == null) {
+                    u.setDesignation(u.getRole().name().replace('_', ' '));
+                }
+                userRepository.save(u);
+            }
+        }
+    }
+
     private void seedMissingClaimAuditHistory() {
         claimRepository.findAll().stream()
-                .filter(c -> "CLM-2026-10001".equals(c.getClaimNumber()))
+                .filter(c -> "CLM-1".equals(c.getClaimNumber()) || "CLM-2026-10001".equals(c.getClaimNumber()))
                 .findFirst()
                 .ifPresent(c1 -> {
             List<AuditLog> existing = auditLogRepository.findByEntityTypeAndEntityIdOrderByCreatedAtDesc("CLAIM", c1.getId());
@@ -257,7 +318,7 @@ public class DataSeeder implements CommandLineRunner {
                 NotificationLog.builder()
                         .channel(NotificationChannel.SMS)
                         .eventCode("PAYMENT_RECORDED")
-                        .claimNumber("CLM-2026-10001")
+                        .claimNumber("CLM-1")
                         .recipientName("Kamal Fernando")
                         .recipientTarget("+94775556677")
                         .subject("SMS Alert (ClaimEase)")
@@ -268,7 +329,7 @@ public class DataSeeder implements CommandLineRunner {
                 NotificationLog.builder()
                         .channel(NotificationChannel.EMAIL)
                         .eventCode("CLAIM_APPROVED")
-                        .claimNumber("CLM-2026-10001")
+                        .claimNumber("CLM-1")
                         .recipientName("Kamal Fernando")
                         .recipientTarget("customer1@claimease.lk")
                         .subject("Claim Approved: CLM-2026-10001")
@@ -279,7 +340,7 @@ public class DataSeeder implements CommandLineRunner {
                 NotificationLog.builder()
                         .channel(NotificationChannel.SMS)
                         .eventCode("SUSPICIOUS_FLAGGED")
-                        .claimNumber("CLM-2026-10003")
+                        .claimNumber("CLM-3")
                         .recipientName("Nimal Perera")
                         .recipientTarget("+94771112233")
                         .subject("SMS Alert (ClaimEase)")
@@ -403,7 +464,7 @@ public class DataSeeder implements CommandLineRunner {
 
         // 4. Policies
         Policy policy1 = policyRepository.save(Policy.builder()
-                .policyNumber("POL-2026-100001")
+                .policyNumber("POL-1")
                 .policyholder(customer1)
                 .holderName(customer1.getFullName())
                 .holderNic(customer1.getNicNumber())
@@ -421,7 +482,7 @@ public class DataSeeder implements CommandLineRunner {
                 .build());
 
         Policy policy2 = policyRepository.save(Policy.builder()
-                .policyNumber("POL-2026-100002")
+                .policyNumber("POL-2")
                 .policyholder(customer2)
                 .holderName(customer2.getFullName())
                 .holderNic(customer2.getNicNumber())
@@ -440,7 +501,7 @@ public class DataSeeder implements CommandLineRunner {
 
         // Unlinked policy for testing "Link Policy" flow as customer1
         policyRepository.save(Policy.builder()
-                .policyNumber("POL-2026-100003")
+                .policyNumber("POL-3")
                 .policyholder(null)
                 .holderName(customer1.getFullName())
                 .holderNic(customer1.getNicNumber())
@@ -464,7 +525,7 @@ public class DataSeeder implements CommandLineRunner {
 
         // 5. Claim 1 — PAID (Full settled lifecycle for Manager Analytics)
         Claim claim1 = claimRepository.save(Claim.builder()
-                .claimNumber("CLM-2026-10001")
+                .claimNumber("CLM-1")
                 .policy(policy1)
                 .policyholder(customer1)
                 .accidentDate(LocalDateTime.now().minusDays(12))
@@ -528,7 +589,7 @@ public class DataSeeder implements CommandLineRunner {
 
         // 6. Claim 2 — PENDING_APPROVAL (Ready for Manager Approval Queue + Side-by-Side Comparison)
         Claim claim2 = claimRepository.save(Claim.builder()
-                .claimNumber("CLM-2026-10002")
+                .claimNumber("CLM-2")
                 .policy(policy2)
                 .policyholder(customer2)
                 .accidentDate(LocalDateTime.now().minusDays(5))
@@ -582,7 +643,7 @@ public class DataSeeder implements CommandLineRunner {
 
         // 7. Claim 3 — FLAGGED SUSPICIOUS + ESTIMATES_REQUESTED (Manager Suspicious Queue + Garage Request)
         Claim claim3 = claimRepository.save(Claim.builder()
-                .claimNumber("CLM-2026-10003")
+                .claimNumber("CLM-3")
                 .policy(policy1)
                 .policyholder(customer1)
                 .accidentDate(LocalDateTime.now().minusDays(2))
@@ -611,7 +672,7 @@ public class DataSeeder implements CommandLineRunner {
 
         // 8. Claim 4 — ASSESSOR_ASSIGNED (Ready for Assessor Field Console)
         Claim claim4 = claimRepository.save(Claim.builder()
-                .claimNumber("CLM-2026-10004")
+                .claimNumber("CLM-4")
                 .policy(policy2)
                 .policyholder(customer2)
                 .accidentDate(LocalDateTime.now().minusHours(6))

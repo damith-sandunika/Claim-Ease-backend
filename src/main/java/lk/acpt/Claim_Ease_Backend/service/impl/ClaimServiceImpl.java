@@ -95,8 +95,13 @@ public class ClaimServiceImpl implements ClaimService {
                 request.getAccidentLat(), request.getAccidentLng(), request.getDistrict()
         );
 
+        String nextClaimNumber = ClaimNumberGenerator.nextCode(
+                "CLM-",
+                claimRepository.findAll().stream().map(Claim::getClaimNumber).toList()
+        );
+
         Claim claim = Claim.builder()
-                .claimNumber(ClaimNumberGenerator.generate())
+                .claimNumber(nextClaimNumber)
                 .policy(policy)
                 .policyholder(policyholder)
                 .accidentDate(request.getAccidentDate())

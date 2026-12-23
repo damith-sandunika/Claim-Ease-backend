@@ -19,6 +19,7 @@ import lk.acpt.Claim_Ease_Backend.mapper.UserMapper;
 import lk.acpt.Claim_Ease_Backend.repository.*;
 import lk.acpt.Claim_Ease_Backend.service.AuditLogService;
 import lk.acpt.Claim_Ease_Backend.service.UserService;
+import lk.acpt.Claim_Ease_Backend.util.ClaimNumberGenerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -103,11 +104,20 @@ public class UserServiceImpl implements UserService {
 
         return StaffDetailResponse.builder()
                 .id(u.getId())
+                .employeeCode(u.getEmployeeCode())
                 .fullName(u.getFullName())
                 .email(u.getEmail())
                 .phone(u.getPhone())
                 .nicNumber(u.getNicNumber())
                 .address(u.getAddress())
+                .department(u.getDepartment())
+                .designation(u.getDesignation())
+                .branch(u.getBranch())
+                .joinedDate(u.getJoinedDate())
+                .dateOfBirth(u.getDateOfBirth())
+                .emergencyContactName(u.getEmergencyContactName())
+                .emergencyContactPhone(u.getEmergencyContactPhone())
+                .staffNotes(u.getStaffNotes())
                 .role(u.getRole())
                 .isActive(u.getIsActive())
                 .createdAt(u.getCreatedAt())
@@ -127,9 +137,38 @@ public class UserServiceImpl implements UserService {
 
         String oldRole = user.getRole().name();
         user.setFullName(request.getFullName().trim());
+        if (request.getEmail() != null && !request.getEmail().isBlank()) {
+            String newEmail = request.getEmail().trim().toLowerCase();
+            if (!newEmail.equalsIgnoreCase(user.getEmail()) && userRepository.existsByEmailIgnoreCase(newEmail)) {
+                throw new DuplicateResourceException("Email already registered");
+            }
+            user.setEmail(newEmail);
+        }
         user.setPhone(request.getPhone().trim());
         user.setNicNumber(request.getNicNumber() != null && !request.getNicNumber().isBlank()
                 ? request.getNicNumber().trim().toUpperCase() : null);
+        user.setAddress(request.getAddress() != null && !request.getAddress().isBlank()
+                ? request.getAddress().trim() : null);
+        if (request.getEmployeeCode() != null && !request.getEmployeeCode().isBlank()) {
+            user.setEmployeeCode(request.getEmployeeCode().trim().toUpperCase());
+        } else if (user.getEmployeeCode() == null && STAFF_ROLES.contains(request.getRole())) {
+            user.setEmployeeCode(ClaimNumberGenerator.nextCode("EMP-",
+                    userRepository.findAll().stream().map(User::getEmployeeCode).toList()));
+        }
+        user.setDepartment(request.getDepartment() != null && !request.getDepartment().isBlank()
+                ? request.getDepartment().trim() : null);
+        user.setDesignation(request.getDesignation() != null && !request.getDesignation().isBlank()
+                ? request.getDesignation().trim() : null);
+        user.setBranch(request.getBranch() != null && !request.getBranch().isBlank()
+                ? request.getBranch().trim() : null);
+        user.setJoinedDate(request.getJoinedDate());
+        user.setDateOfBirth(request.getDateOfBirth());
+        user.setEmergencyContactName(request.getEmergencyContactName() != null && !request.getEmergencyContactName().isBlank()
+                ? request.getEmergencyContactName().trim() : null);
+        user.setEmergencyContactPhone(request.getEmergencyContactPhone() != null && !request.getEmergencyContactPhone().isBlank()
+                ? request.getEmergencyContactPhone().trim() : null);
+        user.setStaffNotes(request.getStaffNotes() != null && !request.getStaffNotes().isBlank()
+                ? request.getStaffNotes().trim() : null);
         user.setRole(request.getRole());
         if (request.getIsActive() != null) {
             user.setIsActive(request.getIsActive());
@@ -152,6 +191,12 @@ public class UserServiceImpl implements UserService {
                             .build());
             if (request.getDistrict() != null && !request.getDistrict().isBlank()) {
                 assessor.setDistrict(request.getDistrict().trim());
+            }
+            if (request.getCurrentLat() != null) {
+                assessor.setCurrentLat(request.getCurrentLat());
+            }
+            if (request.getCurrentLng() != null) {
+                assessor.setCurrentLng(request.getCurrentLng());
             }
             if (request.getAvailabilityStatus() != null) {
                 assessor.setAvailabilityStatus(request.getAvailabilityStatus());
@@ -223,7 +268,16 @@ public class UserServiceImpl implements UserService {
         User actor = userRepository.findById(actorId)
                 .orElseThrow(() -> new ResourceNotFoundException("Actor user not found"));
 
+        String empCode = null;
+        if (STAFF_ROLES.contains(request.getRole())) {
+            empCode = (request.getEmployeeCode() != null && !request.getEmployeeCode().isBlank())
+                    ? request.getEmployeeCode().trim().toUpperCase()
+                    : ClaimNumberGenerator.nextCode("EMP-",
+                            userRepository.findAll().stream().map(User::getEmployeeCode).toList());
+        }
+
         User user = User.builder()
+                .employeeCode(empCode)
                 .fullName(request.getFullName().trim())
                 .email(request.getEmail().trim().toLowerCase())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
@@ -232,6 +286,20 @@ public class UserServiceImpl implements UserService {
                         ? request.getNicNumber().trim().toUpperCase() : null)
                 .address(request.getAddress() != null && !request.getAddress().isBlank()
                         ? request.getAddress().trim() : null)
+                .department(request.getDepartment() != null && !request.getDepartment().isBlank()
+                        ? request.getDepartment().trim() : null)
+                .designation(request.getDesignation() != null && !request.getDesignation().isBlank()
+                        ? request.getDesignation().trim() : null)
+                .branch(request.getBranch() != null && !request.getBranch().isBlank()
+                        ? request.getBranch().trim() : null)
+                .joinedDate(request.getJoinedDate())
+                .dateOfBirth(request.getDateOfBirth())
+                .emergencyContactName(request.getEmergencyContactName() != null && !request.getEmergencyContactName().isBlank()
+                        ? request.getEmergencyContactName().trim() : null)
+                .emergencyContactPhone(request.getEmergencyContactPhone() != null && !request.getEmergencyContactPhone().isBlank()
+                        ? request.getEmergencyContactPhone().trim() : null)
+                .staffNotes(request.getStaffNotes() != null && !request.getStaffNotes().isBlank()
+                        ? request.getStaffNotes().trim() : null)
                 .role(request.getRole())
                 .isActive(true)
                 .build();
