@@ -50,4 +50,6 @@ public class ClaimDetailResponse {
     private List<ClaimApprovalResponse> approvals;
     private PaymentResponse payment;
     private List<AuditLogResponse> auditTrail;
+    private List<String> automatedFraudAlerts;
+    private List<ClaimSummaryResponse> vehicleClaimHistory;
 }

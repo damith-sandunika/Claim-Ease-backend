@@ -55,6 +55,14 @@ public class PolicyController {
         return ResponseEntity.ok(ApiResponse.ok(policyService.getMyPolicies(user.getId())));
     }
 
+    @GetMapping("/expiring")
+    public ResponseEntity<ApiResponse<List<PolicyResponse>>> getExpiringPolicies(
+            @RequestParam(defaultValue = "30") int days,
+            @AuthenticationPrincipal CustomUserDetails user
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(policyService.getExpiringPolicies(user.getId(), days)));
+    }
+
     @PostMapping("/link")
     @PreAuthorize("hasRole('POLICYHOLDER')")
     public ResponseEntity<ApiResponse<PolicyResponse>> linkPolicy(

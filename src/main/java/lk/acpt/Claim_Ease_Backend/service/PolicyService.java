@@ -11,6 +11,7 @@ public interface PolicyService {
     PolicyResponse updatePolicy(Long policyId, PolicyRequest request, Long actorId);
     List<PolicyResponse> getAllPolicies();
     List<PolicyResponse> getMyPolicies(Long policyholderId);
+    List<PolicyResponse> getExpiringPolicies(Long requesterId, int withinDays);
     PolicyResponse linkPolicy(LinkPolicyRequest request, Long policyholderId);
     PolicyResponse getPolicyById(Long policyId, Long requesterId);
 }

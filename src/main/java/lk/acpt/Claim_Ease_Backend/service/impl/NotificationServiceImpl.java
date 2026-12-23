@@ -3,29 +3,39 @@ package lk.acpt.Claim_Ease_Backend.service.impl;
 import lk.acpt.Claim_Ease_Backend.dto.response.NotificationResponse;
 import lk.acpt.Claim_Ease_Backend.entity.Claim;
 import lk.acpt.Claim_Ease_Backend.entity.Notification;
+import lk.acpt.Claim_Ease_Backend.entity.NotificationTemplate;
 import lk.acpt.Claim_Ease_Backend.entity.User;
 import lk.acpt.Claim_Ease_Backend.entity.enums.NotificationType;
 import lk.acpt.Claim_Ease_Backend.exception.ForbiddenException;
 import lk.acpt.Claim_Ease_Backend.exception.ResourceNotFoundException;
 import lk.acpt.Claim_Ease_Backend.repository.NotificationRepository;
+import lk.acpt.Claim_Ease_Backend.repository.NotificationTemplateRepository;
 import lk.acpt.Claim_Ease_Backend.service.EmailService;
 import lk.acpt.Claim_Ease_Backend.service.NotificationService;
+import lk.acpt.Claim_Ease_Backend.service.NotificationTemplateService;
+import lk.acpt.Claim_Ease_Backend.service.SmsGoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
 public class NotificationServiceImpl implements NotificationService {
 
     private final NotificationRepository notificationRepository;
+    private final NotificationTemplateRepository templateRepository;
+    private final NotificationTemplateService templateService;
     private final EmailService emailService;
+    private final SmsGoService smsGoService;
 
     @Override
     @Transactional
-    public void notifyUser(User recipient, Claim claim, String title, String message, NotificationType type, boolean sendEmail) {
+    public void notifyUser(User recipient, Claim claim, String title, String message, NotificationType type, boolean sendExternal) {
         if (recipient == null) return;
         Notification notification = Notification.builder()
                 .user(recipient)
@@ -34,13 +44,62 @@ public class NotificationServiceImpl implements NotificationService {
                 .message(message)
                 .type(type)
                 .isRead(false)
-                .emailSent(sendEmail)
+                .emailSent(sendExternal)
                 .build();
         notificationRepository.save(notification);
 
-        if (sendEmail && recipient.getEmail() != null) {
-            emailService.sendEmailAsync(recipient.getEmail(), title, message);
+        if (sendExternal) {
+            String eventCode = resolveEventCode(claim, type);
+            Optional<NotificationTemplate> tplOpt = templateRepository.findByEventCodeIgnoreCase(eventCode);
+
+            Map<String, String> vars = buildVars(recipient, claim, message);
+            if (tplOpt.isPresent()) {
+                NotificationTemplate tpl = tplOpt.get();
+                if (Boolean.TRUE.equals(tpl.getEmailEnabled())) {
+                    String subj = templateService.render(tpl.getEmailSubject(), vars);
+                    String body = templateService.render(tpl.getEmailBody(), vars);
+                    emailService.sendEmailAsync(recipient, claim, eventCode, subj, body);
+                }
+                if (Boolean.TRUE.equals(tpl.getSmsEnabled())) {
+                    String sms = templateService.render(tpl.getSmsBody(), vars);
+                    smsGoService.sendSmsAsync(recipient, claim, eventCode, sms);
+                }
+            } else {
+                emailService.sendEmailAsync(recipient, claim, eventCode, title, message);
+                smsGoService.sendSmsAsync(recipient, claim, eventCode, title + " - " + message);
+            }
         }
+    }
+
+    private String resolveEventCode(Claim claim, NotificationType type) {
+        if (type == NotificationType.PAYMENT) return "PAYMENT_RECORDED";
+        if (type == NotificationType.SUSPICIOUS_FLAG) return "SUSPICIOUS_FLAGGED";
+        if (type == NotificationType.ASSIGNMENT) return "ASSESSOR_ASSIGNED";
+        if (claim != null) {
+            return switch (claim.getStatus()) {
+                case REPORTED, ASSESSOR_ASSIGNED -> "CLAIM_SUBMITTED";
+                case ASSESSMENT_SUBMITTED -> "ASSESSMENT_SUBMITTED";
+                case ESTIMATES_REQUESTED -> "ESTIMATE_REQUESTED";
+                case APPROVED -> "CLAIM_APPROVED";
+                case REJECTED -> "CLAIM_REJECTED";
+                case PAID -> "PAYMENT_RECORDED";
+                default -> "CLAIM_STATUS_UPDATE";
+            };
+        }
+        return type.name();
+    }
+
+    private Map<String, String> buildVars(User recipient, Claim claim, String fallbackMessage) {
+        Map<String, String> vars = new HashMap<>();
+        vars.put("customer_name", recipient.getFullName());
+        vars.put("claim_number", claim != null ? claim.getClaimNumber() : "");
+        vars.put("vehicle_reg", claim != null && claim.getPolicy() != null ? claim.getPolicy().getVehicleRegNo() : "");
+        vars.put("status", claim != null ? claim.getStatus().name() : "");
+        vars.put("amount", claim != null && claim.getApprovedAmount() != null ? "Rs. " + claim.getApprovedAmount() : "");
+        vars.put("reason", claim != null && claim.getRejectionReason() != null ? claim.getRejectionReason() : fallbackMessage);
+        vars.put("assessor_name", claim != null && claim.getAssignedAssessor() != null ? claim.getAssignedAssessor().getUser().getFullName() : "");
+        vars.put("district", claim != null ? claim.getDistrict() : "");
+        return vars;
     }
 
     @Override

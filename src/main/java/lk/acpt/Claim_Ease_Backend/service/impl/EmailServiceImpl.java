@@ -1,5 +1,11 @@
 package lk.acpt.Claim_Ease_Backend.service.impl;
 
+import lk.acpt.Claim_Ease_Backend.entity.Claim;
+import lk.acpt.Claim_Ease_Backend.entity.NotificationLog;
+import lk.acpt.Claim_Ease_Backend.entity.User;
+import lk.acpt.Claim_Ease_Backend.entity.enums.DispatchStatus;
+import lk.acpt.Claim_Ease_Backend.entity.enums.NotificationChannel;
+import lk.acpt.Claim_Ease_Backend.repository.NotificationLogRepository;
 import lk.acpt.Claim_Ease_Backend.service.EmailService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,6 +21,7 @@ import org.springframework.stereotype.Service;
 public class EmailServiceImpl implements EmailService {
 
     private final JavaMailSender mailSender;
+    private final NotificationLogRepository logRepository;
 
     @Value("${app.mail.enabled:false}")
     private boolean mailEnabled;
@@ -24,21 +31,47 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     @Async("emailTaskExecutor")
-    public void sendEmailAsync(String to, String subject, String body) {
-        if (!mailEnabled) {
-            log.info("[Email Disabled] Would send to={} | subject={}", to, subject);
+    public void sendEmailAsync(User recipient, Claim claim, String eventCode, String subject, String body) {
+        if (recipient == null || recipient.getEmail() == null || recipient.getEmail().isBlank()) {
             return;
         }
-        try {
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(fromAddress);
-            message.setTo(to);
-            message.setSubject("[ClaimEase] " + subject);
-            message.setText(body);
-            mailSender.send(message);
-            log.info("Email sent to={} | subject={}", to, subject);
-        } catch (Exception ex) {
-            log.warn("Failed to send email to={}: {}", to, ex.getMessage());
+        String to = recipient.getEmail().trim();
+        DispatchStatus status;
+        String providerResponse;
+
+        if (!mailEnabled) {
+            status = DispatchStatus.MOCK_SENT;
+            providerResponse = "Mock Email dispatch (set MAIL_ENABLED=true with SMTP settings for live email)";
+            log.info("[Email MOCK] to={} | subject={}", to, subject);
+        } else {
+            try {
+                SimpleMailMessage message = new SimpleMailMessage();
+                message.setFrom(fromAddress);
+                message.setTo(to);
+                message.setSubject("[ClaimEase] " + subject);
+                message.setText(body);
+                mailSender.send(message);
+                status = DispatchStatus.SENT;
+                providerResponse = "SMTP accepted";
+                log.info("Email sent to={} | subject={}", to, subject);
+            } catch (Exception ex) {
+                status = DispatchStatus.FAILED;
+                providerResponse = "SMTP error: " + ex.getMessage();
+                log.warn("Failed to send email to={}: {}", to, ex.getMessage());
+            }
         }
+
+        logRepository.save(NotificationLog.builder()
+                .channel(NotificationChannel.EMAIL)
+                .eventCode(eventCode)
+                .claimId(claim != null ? claim.getId() : null)
+                .claimNumber(claim != null ? claim.getClaimNumber() : null)
+                .recipientName(recipient.getFullName())
+                .recipientTarget(to)
+                .subject(subject)
+                .message(body)
+                .status(status)
+                .providerResponse(providerResponse)
+                .build());
     }
 }

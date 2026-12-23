@@ -35,6 +35,8 @@ public class DataSeeder implements CommandLineRunner {
     private final ClaimApprovalRepository claimApprovalRepository;
     private final PaymentRepository paymentRepository;
     private final NotificationRepository notificationRepository;
+    private final NotificationTemplateRepository templateRepository;
+    private final NotificationLogRepository notificationLogRepository;
     private final AuditLogRepository auditLogRepository;
     private final PasswordEncoder passwordEncoder;
 
@@ -55,7 +57,120 @@ public class DataSeeder implements CommandLineRunner {
     public void run(String... args) {
         User admin = seedAdminUser();
         List<ApprovalRule> rules = seedDefaultApprovalRules();
+        seedDefaultNotificationTemplates();
         seedDemoData(admin, rules);
+        seedSampleNotificationLogs();
+    }
+
+    private void seedDefaultNotificationTemplates() {
+        if (templateRepository.count() > 0) return;
+        List<NotificationTemplate> templates = List.of(
+                NotificationTemplate.builder()
+                        .eventCode("CLAIM_SUBMITTED")
+                        .name("Claim Submitted")
+                        .description("Sent to policyholder when an accident claim is filed")
+                        .smsBody("Dear {customer_name}, your ClaimEase claim {claim_number} for {vehicle_reg} has been received. Status: {status}.")
+                        .emailSubject("Claim {claim_number} Submitted Successfully")
+                        .emailBody("Dear {customer_name},\n\nYour vehicle insurance claim {claim_number} for {vehicle_reg} ({district}) has been submitted.\nCurrent Status: {status}\n\nThank you,\nClaimEase Team")
+                        .smsEnabled(true).emailEnabled(true).build(),
+                NotificationTemplate.builder()
+                        .eventCode("ASSESSOR_ASSIGNED")
+                        .name("Assessor Assigned")
+                        .description("Sent when an assessor is assigned to inspect the accident")
+                        .smsBody("ClaimEase: Assessor {assessor_name} has been assigned to claim {claim_number} ({vehicle_reg}).")
+                        .emailSubject("Assessor Assigned: {claim_number}")
+                        .emailBody("Dear {customer_name},\n\nAssessor {assessor_name} has been assigned to inspect claim {claim_number} for vehicle {vehicle_reg}.\n\nClaimEase Team")
+                        .smsEnabled(true).emailEnabled(true).build(),
+                NotificationTemplate.builder()
+                        .eventCode("ASSESSMENT_SUBMITTED")
+                        .name("Assessment Completed")
+                        .description("Sent when assessor uploads field inspection report")
+                        .smsBody("ClaimEase: Site assessment for {claim_number} is complete and forwarded to a Claims Officer for review.")
+                        .emailSubject("Site Assessment Completed: {claim_number}")
+                        .emailBody("Dear {customer_name},\n\nThe field assessment report for claim {claim_number} ({vehicle_reg}) has been submitted and is now under Claims Officer review.\n\nClaimEase Team")
+                        .smsEnabled(true).emailEnabled(true).build(),
+                NotificationTemplate.builder()
+                        .eventCode("ESTIMATE_REQUESTED")
+                        .name("Garage Estimate Requested")
+                        .description("Sent to approved garages invited to submit a quote")
+                        .smsBody("ClaimEase: Repair estimate requested for claim {claim_number} ({vehicle_reg}). Please submit your quote via Garage Portal.")
+                        .emailSubject("Repair Estimate Request: {claim_number}")
+                        .emailBody("Dear {customer_name},\n\nYou have been invited to submit an itemized repair estimate for claim {claim_number} ({vehicle_reg}).\n\nClaimEase Team")
+                        .smsEnabled(true).emailEnabled(true).build(),
+                NotificationTemplate.builder()
+                        .eventCode("CLAIM_APPROVED")
+                        .name("Claim Approved")
+                        .description("Sent when claim payout is approved")
+                        .smsBody("ClaimEase: Great news! Claim {claim_number} ({vehicle_reg}) is APPROVED for {amount}. Repairs may proceed.")
+                        .emailSubject("Claim Approved: {claim_number}")
+                        .emailBody("Dear {customer_name},\n\nYour claim {claim_number} for {vehicle_reg} has been approved for {amount}.\n\nClaimEase Team")
+                        .smsEnabled(true).emailEnabled(true).build(),
+                NotificationTemplate.builder()
+                        .eventCode("CLAIM_REJECTED")
+                        .name("Claim Rejected")
+                        .description("Sent to policyholder with clear rejection reason")
+                        .smsBody("ClaimEase: Claim {claim_number} ({vehicle_reg}) was rejected. Reason: {reason}")
+                        .emailSubject("Claim Decision Notice: {claim_number}")
+                        .emailBody("Dear {customer_name},\n\nWe regret to inform you that claim {claim_number} ({vehicle_reg}) was rejected.\nReason: {reason}\n\nClaimEase Team")
+                        .smsEnabled(true).emailEnabled(true).build(),
+                NotificationTemplate.builder()
+                        .eventCode("SUSPICIOUS_FLAGGED")
+                        .name("Suspicious Claim Alert")
+                        .description("Sent to Claims Managers when a claim is manually flagged")
+                        .smsBody("ClaimEase ALERT: Claim {claim_number} ({vehicle_reg}) has been flagged suspicious. Immediate manager review required.")
+                        .emailSubject("Suspicious Claim Alert: {claim_number}")
+                        .emailBody("Dear {customer_name},\n\nClaim {claim_number} ({vehicle_reg}) has been manually flagged for investigation.\nDetails: {reason}\n\nClaimEase Team")
+                        .smsEnabled(true).emailEnabled(true).build(),
+                NotificationTemplate.builder()
+                        .eventCode("PAYMENT_RECORDED")
+                        .name("Payment Settled")
+                        .description("Sent when final payout is recorded and claim is settled")
+                        .smsBody("ClaimEase: Claim {claim_number} is SETTLED & PAID ({amount}). Thank you for insuring with us.")
+                        .emailSubject("Claim Settled & Paid: {claim_number}")
+                        .emailBody("Dear {customer_name},\n\nYour claim {claim_number} ({vehicle_reg}) has been settled with a payout of {amount}.\nYou can download your settlement voucher from the ClaimEase portal.\n\nClaimEase Team")
+                        .smsEnabled(true).emailEnabled(true).build()
+        );
+        templateRepository.saveAll(templates);
+        log.info("Seeded {} default SMS/Email notification templates", templates.size());
+    }
+
+    private void seedSampleNotificationLogs() {
+        if (notificationLogRepository.count() > 0) return;
+        notificationLogRepository.saveAll(List.of(
+                NotificationLog.builder()
+                        .channel(NotificationChannel.SMS)
+                        .eventCode("PAYMENT_RECORDED")
+                        .claimNumber("CLM-2026-10001")
+                        .recipientName("Kamal Fernando")
+                        .recipientTarget("+94775556677")
+                        .subject("SMS Alert (ClaimEase)")
+                        .message("ClaimEase: Claim CLM-2026-10001 is SETTLED & PAID (Rs. 185,000.00). Thank you for insuring with us.")
+                        .status(DispatchStatus.MOCK_SENT)
+                        .providerResponse("Seeded demo SMSGo log")
+                        .build(),
+                NotificationLog.builder()
+                        .channel(NotificationChannel.EMAIL)
+                        .eventCode("CLAIM_APPROVED")
+                        .claimNumber("CLM-2026-10001")
+                        .recipientName("Kamal Fernando")
+                        .recipientTarget("customer1@claimease.lk")
+                        .subject("Claim Approved: CLM-2026-10001")
+                        .message("Your claim CLM-2026-10001 for WP CAB-4582 has been approved for Rs. 185,000.00.")
+                        .status(DispatchStatus.MOCK_SENT)
+                        .providerResponse("Seeded demo Email log")
+                        .build(),
+                NotificationLog.builder()
+                        .channel(NotificationChannel.SMS)
+                        .eventCode("SUSPICIOUS_FLAGGED")
+                        .claimNumber("CLM-2026-10003")
+                        .recipientName("Nimal Perera")
+                        .recipientTarget("+94771112233")
+                        .subject("SMS Alert (ClaimEase)")
+                        .message("ClaimEase ALERT: Claim CLM-2026-10003 (WP CAB-4582) has been flagged suspicious. Immediate manager review required.")
+                        .status(DispatchStatus.MOCK_SENT)
+                        .providerResponse("Seeded demo SMSGo log")
+                        .build()
+        ));
     }
 
     private User seedAdminUser() {

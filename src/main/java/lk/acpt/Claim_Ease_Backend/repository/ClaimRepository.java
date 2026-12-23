@@ -11,6 +11,7 @@ import java.util.List;
 
 public interface ClaimRepository extends JpaRepository<Claim, Long> {
     List<Claim> findByPolicyholderIdOrderByCreatedAtDesc(Long policyholderId);
+    List<Claim> findByPolicyIdOrderByCreatedAtDesc(Long policyId);
     List<Claim> findByAssignedAssessorIdOrderByCreatedAtDesc(Long assessorId);
     List<Claim> findAllByOrderByCreatedAtDesc();
     List<Claim> findBySuspiciousStatusOrderByCreatedAtDesc(SuspiciousStatus status);

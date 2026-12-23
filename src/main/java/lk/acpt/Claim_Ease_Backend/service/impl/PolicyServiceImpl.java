@@ -133,6 +133,24 @@ public class PolicyServiceImpl implements PolicyService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<PolicyResponse> getExpiringPolicies(Long requesterId, int withinDays) {
+        User requester = userRepository.findById(requesterId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        java.time.LocalDate today = java.time.LocalDate.now();
+        java.time.LocalDate cutoff = today.plusDays(withinDays);
+        List<Policy> source = (requester.getRole() == Role.POLICYHOLDER)
+                ? policyRepository.findByPolicyholderIdOrderByCreatedAtDesc(requesterId)
+                : policyRepository.findAllByOrderByCreatedAtDesc();
+
+        return source.stream()
+                .filter(p -> p.getStatus() == PolicyStatus.ACTIVE)
+                .filter(p -> p.getEndDate() != null && !p.getEndDate().isBefore(today) && !p.getEndDate().isAfter(cutoff))
+                .map(policyMapper::toResponse)
+                .toList();
+    }
+
+    @Override
     @Transactional
     public PolicyResponse linkPolicy(LinkPolicyRequest request, Long policyholderId) {
         User policyholder = userRepository.findById(policyholderId)
