@@ -7,6 +7,7 @@ import lk.acpt.Claim_Ease_Backend.entity.enums.DispatchStatus;
 import lk.acpt.Claim_Ease_Backend.entity.enums.NotificationChannel;
 import lk.acpt.Claim_Ease_Backend.repository.NotificationLogRepository;
 import lk.acpt.Claim_Ease_Backend.service.EmailService;
+import lk.acpt.Claim_Ease_Backend.service.SystemSettingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,6 +23,7 @@ public class EmailServiceImpl implements EmailService {
 
     private final JavaMailSender mailSender;
     private final NotificationLogRepository logRepository;
+    private final SystemSettingService settingService;
 
     @Value("${app.mail.enabled:false}")
     private boolean mailEnabled;
@@ -36,17 +38,19 @@ public class EmailServiceImpl implements EmailService {
             return;
         }
         String to = recipient.getEmail().trim();
+        boolean activeMailEnabled = settingService.getBoolean("mail_enabled", mailEnabled);
+        String activeFrom = settingService.getString("mail_from", fromAddress);
         DispatchStatus status;
         String providerResponse;
 
-        if (!mailEnabled) {
+        if (!activeMailEnabled) {
             status = DispatchStatus.MOCK_SENT;
-            providerResponse = "Mock Email dispatch (set MAIL_ENABLED=true with SMTP settings for live email)";
+            providerResponse = "Mock Email dispatch (enable mail_enabled in System Settings for live SMTP)";
             log.info("[Email MOCK] to={} | subject={}", to, subject);
         } else {
             try {
                 SimpleMailMessage message = new SimpleMailMessage();
-                message.setFrom(fromAddress);
+                message.setFrom(activeFrom);
                 message.setTo(to);
                 message.setSubject("[ClaimEase] " + subject);
                 message.setText(body);

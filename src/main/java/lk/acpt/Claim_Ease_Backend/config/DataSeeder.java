@@ -39,6 +39,7 @@ public class DataSeeder implements CommandLineRunner {
     private final NotificationLogRepository notificationLogRepository;
     private final VehicleTypeConfigRepository vehicleTypeRepo;
     private final CoverTypeConfigRepository coverTypeRepo;
+    private final SystemSettingRepository systemSettingRepository;
     private final AuditLogRepository auditLogRepository;
     private final PasswordEncoder passwordEncoder;
 
@@ -60,6 +61,7 @@ public class DataSeeder implements CommandLineRunner {
         User admin = seedAdminUser();
         List<ApprovalRule> rules = seedDefaultApprovalRules();
         seedDefaultMasterTypes();
+        seedDefaultSystemSettings();
         seedDefaultNotificationTemplates();
         seedDemoData(admin, rules);
         seedSampleNotificationLogs();
@@ -85,6 +87,35 @@ public class DataSeeder implements CommandLineRunner {
                     CoverTypeConfig.builder().code("THIRD_PARTY_FIRE_THEFT").name("Third-Party Fire & Theft").description("Third-party liability plus fire & theft protection").isActive(true).build()
             ));
             log.info("Seeded default Sri Lankan cover types");
+        }
+    }
+
+    private void seedDefaultSystemSettings() {
+        List<SystemSetting> defaults = List.of(
+                SystemSetting.builder().settingKey("company_name").settingValue("ClaimEase Insurance").category("GENERAL").label("Company Name").description("Displayed across portal headers, emails, and printable vouchers").isSecret(false).build(),
+                SystemSetting.builder().settingKey("company_tagline").settingValue("Sri Lanka Vehicle Insurance Claims").category("GENERAL").label("Company Tagline").description("Subtitle displayed on auth pages and vouchers").isSecret(false).build(),
+                SystemSetting.builder().settingKey("support_hotline").settingValue("+94 11 200 0000").category("GENERAL").label("24/7 Accident Hotline").description("Emergency hotline shown to policyholders").isSecret(false).build(),
+                SystemSetting.builder().settingKey("support_email").settingValue("support@claimease.lk").category("GENERAL").label("Support Email").description("Customer support contact email").isSecret(false).build(),
+                SystemSetting.builder().settingKey("currency_prefix").settingValue("Rs.").category("GENERAL").label("Currency Prefix").description("Default currency symbol used across the platform").isSecret(false).build(),
+
+                SystemSetting.builder().settingKey("assessor_max_gps_radius_km").settingValue("100").category("CLAIMS").label("Assessor Auto-Dispatch Max Radius (km)").description("Maximum Haversine GPS distance before falling back to Sri Lankan district matching").isSecret(false).build(),
+                SystemSetting.builder().settingKey("fraud_early_claim_days").settingValue("14").category("CLAIMS").label("Early / Pre-Expiry Fraud Window (Days)").description("Flag claims filed within this many days of policy start or expiry").isSecret(false).build(),
+                SystemSetting.builder().settingKey("fraud_high_payout_ratio_percent").settingValue("80").category("CLAIMS").label("High Payout Ratio Alert (%)").description("Flag claims whose recommended payout reaches this % of sum insured").isSecret(false).build(),
+                SystemSetting.builder().settingKey("fraud_frequency_months").settingValue("6").category("CLAIMS").label("Repeat Claim Frequency Window (Months)").description("Lookback period for flagging multiple claims on the same vehicle").isSecret(false).build(),
+                SystemSetting.builder().settingKey("policy_renewal_reminder_days").settingValue("30").category("CLAIMS").label("Policy Renewal Reminder Window (Days)").description("Days before policy expiry to show renewal reminders").isSecret(false).build(),
+
+                SystemSetting.builder().settingKey("sms_gateway").settingValue("mock").category("SMSGO").label("SMS Gateway Mode").description("Use 'mock' for local testing or 'smsgo' for live SMSGo API dispatch").isSecret(false).build(),
+                SystemSetting.builder().settingKey("smsgo_api_url").settingValue("https://api.smsgo.lk/api/v1/send").category("SMSGO").label("SMSGo API Endpoint URL").description("POST endpoint for SMSGo gateway").isSecret(false).build(),
+                SystemSetting.builder().settingKey("smsgo_api_key").settingValue("").category("SMSGO").label("SMSGo X-API-Key").description("Secret API key sent in X-API-Key header").isSecret(true).build(),
+                SystemSetting.builder().settingKey("smsgo_mask").settingValue("ClaimEase").category("SMSGO").label("SMSGo Sender Mask").description("Registered sender ID mask (e.g. ClaimEase)").isSecret(false).build(),
+
+                SystemSetting.builder().settingKey("mail_enabled").settingValue("false").category("EMAIL").label("Enable Live SMTP Email").description("Set 'true' to send real emails via SMTP or 'false' for mock logging").isSecret(false).build(),
+                SystemSetting.builder().settingKey("mail_from").settingValue("noreply@claimease.lk").category("EMAIL").label("Sender From Address").description("Email address shown in the From header").isSecret(false).build()
+        );
+        for (SystemSetting s : defaults) {
+            if (systemSettingRepository.findBySettingKey(s.getSettingKey()).isEmpty()) {
+                systemSettingRepository.save(s);
+            }
         }
     }
 

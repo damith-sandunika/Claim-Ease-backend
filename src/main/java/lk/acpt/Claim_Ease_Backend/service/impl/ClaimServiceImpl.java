@@ -50,6 +50,7 @@ public class ClaimServiceImpl implements ClaimService {
     private final CloudinaryService cloudinaryService;
     private final AuditLogService auditLogService;
     private final NotificationService notificationService;
+    private final SystemSettingService settingService;
 
     private final ClaimMapper claimMapper;
     private final PolicyMapper policyMapper;
@@ -421,32 +422,38 @@ public class ClaimServiceImpl implements ClaimService {
         Policy p = c.getPolicy();
         LocalDate accDay = c.getAccidentDate().toLocalDate();
 
+        int earlyDays = settingService.getInt("fraud_early_claim_days", 14);
+        int freqMonths = settingService.getInt("fraud_frequency_months", 6);
+        int payoutRatioPct = settingService.getInt("fraud_high_payout_ratio_percent", 80);
+
         if (!Boolean.TRUE.equals(c.getPolicyCheckPassed())) {
             alerts.add("Policy validation failed on the reported accident date.");
         }
         if (p.getStartDate() != null && !accDay.isBefore(p.getStartDate())
-                && accDay.isBefore(p.getStartDate().plusDays(14))) {
-            alerts.add("Early Claim Risk: Accident occurred within 14 days of policy start date (" + p.getStartDate() + ").");
+                && accDay.isBefore(p.getStartDate().plusDays(earlyDays))) {
+            alerts.add("Early Claim Risk: Accident occurred within " + earlyDays + " days of policy start date (" + p.getStartDate() + ").");
         }
         if (p.getEndDate() != null && !accDay.isAfter(p.getEndDate())
-                && accDay.isAfter(p.getEndDate().minusDays(14))) {
-            alerts.add("Pre-Expiry Claim Risk: Accident occurred within 14 days before policy expiry (" + p.getEndDate() + ").");
+                && accDay.isAfter(p.getEndDate().minusDays(earlyDays))) {
+            alerts.add("Pre-Expiry Claim Risk: Accident occurred within " + earlyDays + " days before policy expiry (" + p.getEndDate() + ").");
         }
 
         long recentClaimsCount = claimRepository.findByPolicyIdOrderByCreatedAtDesc(p.getId()).stream()
                 .filter(other -> !other.getId().equals(c.getId()))
                 .filter(other -> other.getAccidentDate() != null
-                        && other.getAccidentDate().isAfter(c.getAccidentDate().minusMonths(6)))
+                        && other.getAccidentDate().isAfter(c.getAccidentDate().minusMonths(freqMonths)))
                 .count();
         if (recentClaimsCount >= 1) {
-            alerts.add("High Claim Frequency: " + (recentClaimsCount + 1) + " claims recorded on this vehicle within 6 months.");
+            alerts.add("High Claim Frequency: " + (recentClaimsCount + 1) + " claims recorded on this vehicle within " + freqMonths + " months.");
         }
 
         java.math.BigDecimal checkAmt = c.getRecommendedAmount() != null ? c.getRecommendedAmount() : c.getApprovedAmount();
         if (checkAmt != null && p.getCoverAmount() != null && p.getCoverAmount().compareTo(java.math.BigDecimal.ZERO) > 0) {
-            java.math.BigDecimal eightyPercent = p.getCoverAmount().multiply(new java.math.BigDecimal("0.80"));
-            if (checkAmt.compareTo(eightyPercent) >= 0) {
-                alerts.add("High Payout Ratio: Claim amount (Rs. " + checkAmt + ") is 80%+ of sum insured (Rs. " + p.getCoverAmount() + ").");
+            java.math.BigDecimal threshold = p.getCoverAmount()
+                    .multiply(java.math.BigDecimal.valueOf(payoutRatioPct))
+                    .divide(java.math.BigDecimal.valueOf(100), 2, java.math.RoundingMode.HALF_UP);
+            if (checkAmt.compareTo(threshold) >= 0) {
+                alerts.add("High Payout Ratio: Claim amount (Rs. " + checkAmt + ") is " + payoutRatioPct + "%+ of sum insured (Rs. " + p.getCoverAmount() + ").");
             }
         }
         return alerts;

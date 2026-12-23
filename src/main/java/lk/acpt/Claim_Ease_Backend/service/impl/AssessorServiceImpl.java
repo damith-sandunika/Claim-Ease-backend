@@ -10,6 +10,7 @@ import lk.acpt.Claim_Ease_Backend.mapper.AssessorMapper;
 import lk.acpt.Claim_Ease_Backend.repository.AssessorRepository;
 import lk.acpt.Claim_Ease_Backend.repository.ClaimRepository;
 import lk.acpt.Claim_Ease_Backend.service.AssessorService;
+import lk.acpt.Claim_Ease_Backend.service.SystemSettingService;
 import lk.acpt.Claim_Ease_Backend.util.HaversineUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,7 @@ public class AssessorServiceImpl implements AssessorService {
     private final AssessorRepository assessorRepository;
     private final ClaimRepository claimRepository;
     private final AssessorMapper assessorMapper;
+    private final SystemSettingService settingService;
 
     @Override
     @Transactional(readOnly = true)
@@ -80,11 +82,12 @@ public class AssessorServiceImpl implements AssessorService {
             return Optional.empty();
         }
 
-        // Primary: GPS Haversine nearest assessor within 100km
+        // Primary: GPS Haversine nearest assessor within configured radius
+        double maxRadiusKm = settingService.getDouble("assessor_max_gps_radius_km", MAX_GPS_RADIUS_KM);
         if (accidentLat != null && accidentLng != null) {
             Optional<Assessor> nearestByGps = available.stream()
                     .filter(a -> a.getCurrentLat() != null && a.getCurrentLng() != null)
-                    .filter(a -> HaversineUtil.distanceKm(accidentLat, accidentLng, a.getCurrentLat(), a.getCurrentLng()) <= MAX_GPS_RADIUS_KM)
+                    .filter(a -> HaversineUtil.distanceKm(accidentLat, accidentLng, a.getCurrentLat(), a.getCurrentLng()) <= maxRadiusKm)
                     .min(Comparator
                             .comparingDouble((Assessor a) -> HaversineUtil.distanceKm(accidentLat, accidentLng, a.getCurrentLat(), a.getCurrentLng()))
                             .thenComparingLong(a -> claimRepository.countByAssignedAssessorIdAndStatusIn(a.getId(), ACTIVE_ASSESSOR_STATUSES)));

@@ -7,6 +7,7 @@ import lk.acpt.Claim_Ease_Backend.entity.enums.DispatchStatus;
 import lk.acpt.Claim_Ease_Backend.entity.enums.NotificationChannel;
 import lk.acpt.Claim_Ease_Backend.repository.NotificationLogRepository;
 import lk.acpt.Claim_Ease_Backend.service.SmsGoService;
+import lk.acpt.Claim_Ease_Backend.service.SystemSettingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,6 +26,7 @@ import java.time.Duration;
 public class SmsGoServiceImpl implements SmsGoService {
 
     private final NotificationLogRepository logRepository;
+    private final SystemSettingService settingService;
 
     @Value("${app.sms.gateway:mock}")
     private String gateway;
@@ -49,29 +51,34 @@ public class SmsGoServiceImpl implements SmsGoService {
             return;
         }
         String phone = recipient.getPhone().trim();
+        String activeGateway = settingService.getString("sms_gateway", gateway);
+        String activeApiUrl = settingService.getString("smsgo_api_url", apiUrl);
+        String activeApiKey = settingService.getString("smsgo_api_key", apiKey);
+        String activeMask = settingService.getString("smsgo_mask", mask);
+
         DispatchStatus status;
         String providerResponse;
 
-        if ("mock".equalsIgnoreCase(gateway)) {
+        if ("mock".equalsIgnoreCase(activeGateway)) {
             status = DispatchStatus.MOCK_SENT;
-            providerResponse = "Mock SMSGo dispatch (set SMS_GATEWAY=smsgo with SMSGO_API_KEY for live SMS)";
+            providerResponse = "Mock SMSGo dispatch (switch sms_gateway to 'smsgo' in System Settings for live SMS)";
             log.info("[SMSGo MOCK] to={} | event={} | msg={}", phone, eventCode, message);
-        } else if (apiUrl == null || apiUrl.isBlank() || apiKey == null || apiKey.isBlank()) {
+        } else if (activeApiUrl == null || activeApiUrl.isBlank() || activeApiKey == null || activeApiKey.isBlank()) {
             status = DispatchStatus.SKIPPED;
-            providerResponse = "SMSGo API URL or X-API-Key not configured";
+            providerResponse = "SMSGo API URL or X-API-Key not configured in System Settings";
             log.warn("SMSGo skipped: API URL or API Key missing");
         } else {
             try {
                 // Exact SMSGo specification from laundry-zone: POST with X-API-Key header & {mask, to, message}
-                String payload = "{\"mask\":\"" + escapeJson(mask)
+                String payload = "{\"mask\":\"" + escapeJson(activeMask)
                         + "\",\"to\":\"" + escapeJson(phone)
                         + "\",\"message\":\"" + escapeJson(message) + "\"}";
 
                 HttpRequest request = HttpRequest.newBuilder()
-                        .uri(URI.create(apiUrl))
+                        .uri(URI.create(activeApiUrl))
                         .timeout(Duration.ofSeconds(10))
                         .header("Content-Type", "application/json")
-                        .header("X-API-Key", apiKey)
+                        .header("X-API-Key", activeApiKey)
                         .POST(HttpRequest.BodyPublishers.ofString(payload))
                         .build();
 
