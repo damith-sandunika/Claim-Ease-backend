@@ -28,7 +28,7 @@ public class EstimateController {
     private final EstimateService estimateService;
 
     @PostMapping("/claims/{claimId}/estimates/request")
-    @PreAuthorize("hasAnyRole('CLAIMS_OFFICER','CLAIMS_MANAGER')")
+    @PreAuthorize("hasAnyRole('CLAIMS_OFFICER','CLAIMS_MANAGER','ADMIN')")
     public ResponseEntity<ApiResponse<List<GarageEstimateResponse>>> requestEstimates(
             @PathVariable Long claimId,
             @Valid @RequestBody RequestEstimatesRequest request,
@@ -63,7 +63,7 @@ public class EstimateController {
     }
 
     @PatchMapping("/claims/{claimId}/estimates/{estimateId}/select")
-    @PreAuthorize("hasAnyRole('CLAIMS_OFFICER','CLAIMS_MANAGER')")
+    @PreAuthorize("hasAnyRole('CLAIMS_OFFICER','CLAIMS_MANAGER','ADMIN')")
     public ResponseEntity<ApiResponse<GarageEstimateResponse>> selectEstimate(
             @PathVariable Long claimId,
             @PathVariable Long estimateId,
