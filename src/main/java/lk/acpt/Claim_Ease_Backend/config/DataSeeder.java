@@ -1,18 +1,21 @@
 package lk.acpt.Claim_Ease_Backend.config;
 
-import lk.acpt.Claim_Ease_Backend.entity.ApprovalRule;
-import lk.acpt.Claim_Ease_Backend.entity.User;
-import lk.acpt.Claim_Ease_Backend.entity.enums.Role;
-import lk.acpt.Claim_Ease_Backend.repository.ApprovalRuleRepository;
-import lk.acpt.Claim_Ease_Backend.repository.UserRepository;
+import lk.acpt.Claim_Ease_Backend.entity.*;
+import lk.acpt.Claim_Ease_Backend.entity.enums.*;
+import lk.acpt.Claim_Ease_Backend.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 @Slf4j
@@ -21,7 +24,18 @@ import java.util.List;
 public class DataSeeder implements CommandLineRunner {
 
     private final UserRepository userRepository;
+    private final AssessorRepository assessorRepository;
+    private final GarageRepository garageRepository;
+    private final PolicyRepository policyRepository;
+    private final ClaimRepository claimRepository;
+    private final AssessorReportRepository assessorReportRepository;
+    private final GarageEstimateRepository estimateRepository;
+    private final FinalBillRepository finalBillRepository;
     private final ApprovalRuleRepository approvalRuleRepository;
+    private final ClaimApprovalRepository claimApprovalRepository;
+    private final PaymentRepository paymentRepository;
+    private final NotificationRepository notificationRepository;
+    private final AuditLogRepository auditLogRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Value("${app.seed.admin.email:admin@claimease.lk}")
@@ -37,13 +51,15 @@ public class DataSeeder implements CommandLineRunner {
     private String adminPhone;
 
     @Override
+    @Transactional
     public void run(String... args) {
-        seedAdminUser();
-        seedDefaultApprovalRules();
+        User admin = seedAdminUser();
+        List<ApprovalRule> rules = seedDefaultApprovalRules();
+        seedDemoData(admin, rules);
     }
 
-    private void seedAdminUser() {
-        if (!userRepository.existsByEmailIgnoreCase(adminEmail)) {
+    private User seedAdminUser() {
+        return userRepository.findByEmailIgnoreCase(adminEmail).orElseGet(() -> {
             User admin = User.builder()
                     .fullName(adminName)
                     .email(adminEmail)
@@ -52,12 +68,13 @@ public class DataSeeder implements CommandLineRunner {
                     .role(Role.ADMIN)
                     .isActive(true)
                     .build();
-            userRepository.save(admin);
+            User saved = userRepository.save(admin);
             log.info("Seeded default Admin account: {}", adminEmail);
-        }
+            return saved;
+        });
     }
 
-    private void seedDefaultApprovalRules() {
+    private List<ApprovalRule> seedDefaultApprovalRules() {
         if (approvalRuleRepository.count() == 0) {
             List<ApprovalRule> defaults = List.of(
                     ApprovalRule.builder()
@@ -85,8 +102,399 @@ public class DataSeeder implements CommandLineRunner {
                             .isActive(true)
                             .build()
             );
-            approvalRuleRepository.saveAll(defaults);
-            log.info("Seeded {} default approval rules", defaults.size());
+            List<ApprovalRule> saved = approvalRuleRepository.saveAll(defaults);
+            log.info("Seeded {} default approval rules", saved.size());
+            return saved;
         }
+        return approvalRuleRepository.findAllByOrderByLevelOrderAsc();
+    }
+
+    private void seedDemoData(User admin, List<ApprovalRule> rules) {
+        if (policyRepository.count() > 0) {
+            log.info("Demo data already exists — skipping demo seeding.");
+            return;
+        }
+
+        String demoPass = passwordEncoder.encode("Password@123");
+
+        // 1. Internal Staff & Policyholders
+        User manager = createUser("Nimal Perera", "manager@claimease.lk", demoPass, "+94771112233", null, Role.CLAIMS_MANAGER);
+        User officer = createUser("Sanduni Silva", "officer@claimease.lk", demoPass, "+94772223344", null, Role.CLAIMS_OFFICER);
+        User assessorColomboUser = createUser("Kasun Bandara", "assessor.colombo@claimease.lk", demoPass, "+94773334455", null, Role.ASSESSOR);
+        User assessorKandyUser = createUser("Chamara Jayawardena", "assessor.kandy@claimease.lk", demoPass, "+94774445566", null, Role.ASSESSOR);
+        User garageColomboUser = createUser("Lanka Auto Care", "garage.colombo@claimease.lk", demoPass, "+94112345678", null, Role.GARAGE);
+        User garageKandyUser = createUser("Kandy Motors & Bodywork", "garage.kandy@claimease.lk", demoPass, "+94812234567", null, Role.GARAGE);
+        User customer1 = createUser("Kamal Fernando", "customer1@claimease.lk", demoPass, "+94775556677", "199212345678", Role.POLICYHOLDER);
+        User customer2 = createUser("Dilini Wickramasinghe", "customer2@claimease.lk", demoPass, "+94776667788", "199687654321", Role.POLICYHOLDER);
+
+        // 2. Assessors
+        Assessor assessorColombo = assessorRepository.save(Assessor.builder()
+                .user(assessorColomboUser)
+                .district("Colombo")
+                .currentLat(6.9271)
+                .currentLng(79.8612)
+                .availabilityStatus(AvailabilityStatus.AVAILABLE)
+                .build());
+
+        Assessor assessorKandy = assessorRepository.save(Assessor.builder()
+                .user(assessorKandyUser)
+                .district("Kandy")
+                .currentLat(7.2906)
+                .currentLng(80.6337)
+                .availabilityStatus(AvailabilityStatus.AVAILABLE)
+                .build());
+
+        // 3. Approved Garages
+        Garage garageColombo = garageRepository.save(Garage.builder()
+                .user(garageColomboUser)
+                .name("Lanka Auto Care")
+                .registrationNo("PV-004512")
+                .district("Colombo")
+                .address("No. 45, Baseline Road, Colombo 09")
+                .latitude(6.9344)
+                .longitude(79.8781)
+                .contactPhone("+94112345678")
+                .isApproved(true)
+                .build());
+
+        Garage garageKandy = garageRepository.save(Garage.builder()
+                .user(garageKandyUser)
+                .name("Kandy Motors & Bodywork")
+                .registrationNo("PV-008821")
+                .district("Kandy")
+                .address("No. 112, Peradeniya Road, Kandy")
+                .latitude(7.2812)
+                .longitude(80.6251)
+                .contactPhone("+94812234567")
+                .isApproved(true)
+                .build());
+
+        // 4. Policies
+        Policy policy1 = policyRepository.save(Policy.builder()
+                .policyNumber("POL-2026-100001")
+                .policyholder(customer1)
+                .holderName(customer1.getFullName())
+                .holderNic(customer1.getNicNumber())
+                .vehicleRegNo("WP CAB-4582")
+                .vehicleType(VehicleType.CAR)
+                .vehicleMake("Toyota")
+                .vehicleModel("Axio")
+                .vehicleYear(2019)
+                .coverType(CoverType.COMPREHENSIVE)
+                .coverAmount(new BigDecimal("6500000.00"))
+                .excessAmount(new BigDecimal("25000.00"))
+                .startDate(LocalDate.now().minusMonths(4))
+                .endDate(LocalDate.now().plusMonths(8))
+                .status(PolicyStatus.ACTIVE)
+                .build());
+
+        Policy policy2 = policyRepository.save(Policy.builder()
+                .policyNumber("POL-2026-100002")
+                .policyholder(customer2)
+                .holderName(customer2.getFullName())
+                .holderNic(customer2.getNicNumber())
+                .vehicleRegNo("CP BAA-7721")
+                .vehicleType(VehicleType.SUV)
+                .vehicleMake("Honda")
+                .vehicleModel("Vezel")
+                .vehicleYear(2021)
+                .coverType(CoverType.COMPREHENSIVE)
+                .coverAmount(new BigDecimal("9000000.00"))
+                .excessAmount(new BigDecimal("35000.00"))
+                .startDate(LocalDate.now().minusMonths(2))
+                .endDate(LocalDate.now().plusMonths(10))
+                .status(PolicyStatus.ACTIVE)
+                .build());
+
+        // Unlinked policy for testing "Link Policy" flow as customer1
+        policyRepository.save(Policy.builder()
+                .policyNumber("POL-2026-100003")
+                .policyholder(null)
+                .holderName(customer1.getFullName())
+                .holderNic(customer1.getNicNumber())
+                .vehicleRegNo("WP KQ-9910")
+                .vehicleType(VehicleType.THREE_WHEELER)
+                .vehicleMake("Bajaj")
+                .vehicleModel("RE 4S")
+                .vehicleYear(2020)
+                .coverType(CoverType.THIRD_PARTY)
+                .coverAmount(new BigDecimal("1200000.00"))
+                .excessAmount(new BigDecimal("10000.00"))
+                .startDate(LocalDate.now().minusMonths(1))
+                .endDate(LocalDate.now().plusMonths(11))
+                .status(PolicyStatus.ACTIVE)
+                .build());
+
+        ApprovalRule tier2Rule = rules.stream()
+                .filter(r -> r.getRequiredRole() == Role.CLAIMS_MANAGER)
+                .findFirst()
+                .orElse(null);
+
+        // 5. Claim 1 — PAID (Full settled lifecycle for Manager Analytics)
+        Claim claim1 = claimRepository.save(Claim.builder()
+                .claimNumber("CLM-2026-10001")
+                .policy(policy1)
+                .policyholder(customer1)
+                .accidentDate(LocalDateTime.now().minusDays(12))
+                .accidentLat(6.9147)
+                .accidentLng(79.8631)
+                .district("Colombo")
+                .locationAddress("Town Hall Junction, Colombo 07")
+                .description("Rear-end collision at traffic light causing rear bumper and tail light damage.")
+                .policeReportNo("PR-CMB-2026-112")
+                .status(ClaimStatus.PAID)
+                .policyCheckPassed(true)
+                .policyCheckNotes("Cover Type: COMPREHENSIVE | Max Cover: Rs. 6500000.00 | Excess: Rs. 25000.00")
+                .assignedAssessor(assessorColombo)
+                .assignedOfficer(officer)
+                .recommendedAmount(new BigDecimal("185000.00"))
+                .approvedAmount(new BigDecimal("185000.00"))
+                .createdAt(Instant.now().minus(12, ChronoUnit.DAYS))
+                .settledAt(Instant.now().minus(4, ChronoUnit.DAYS))
+                .build());
+
+        assessorReportRepository.save(AssessorReport.builder()
+                .claim(claim1)
+                .assessor(assessorColombo)
+                .siteVisitTime(LocalDateTime.now().minusDays(11))
+                .damageSeverity(DamageSeverity.MODERATE)
+                .damageDescription("Rear bumper crushed, left tail lamp shattered, minor boot lid dent.")
+                .estimatedRepairCost(new BigDecimal("195000.00"))
+                .recommendation(AssessmentRecommendation.PROCEED_WITH_REPAIR)
+                .notes("Damage matches policyholder statement.")
+                .build());
+
+        GarageEstimate est1 = buildSubmittedEstimate(claim1, garageColombo, EstimateStatus.SELECTED, 5,
+                List.of(
+                        item(LineItemCategory.PARTS, "Rear Bumper OEM", 1, "115000.00"),
+                        item(LineItemCategory.PARTS, "Rear Left Tail Light", 1, "35000.00"),
+                        item(LineItemCategory.PAINT, "Pearl White Bumper Respray", 1, "30000.00"),
+                        item(LineItemCategory.LABOR, "Panel Alignment & Fitting", 1, "30000.00")
+                ));
+        claim1.setSelectedEstimateId(est1.getId());
+        claimRepository.save(claim1);
+
+        finalBillRepository.save(FinalBill.builder()
+                .claim(claim1)
+                .garage(garageColombo)
+                .estimate(est1)
+                .finalAmount(new BigDecimal("185000.00"))
+                .invoiceUrl("https://res.cloudinary.com/demo/image/upload/sample.jpg")
+                .status(FinalBillStatus.VERIFIED)
+                .build());
+
+        paymentRepository.save(Payment.builder()
+                .claim(claim1)
+                .recipientType(RecipientType.GARAGE)
+                .recipientName(garageColombo.getName())
+                .paymentMethod(PaymentMethod.BANK_TRANSFER)
+                .referenceNumber("BOC-TXN-992811")
+                .amount(new BigDecimal("185000.00"))
+                .paidBy(manager)
+                .paidAt(Instant.now().minus(4, ChronoUnit.DAYS))
+                .build());
+
+        // 6. Claim 2 — PENDING_APPROVAL (Ready for Manager Approval Queue + Side-by-Side Comparison)
+        Claim claim2 = claimRepository.save(Claim.builder()
+                .claimNumber("CLM-2026-10002")
+                .policy(policy2)
+                .policyholder(customer2)
+                .accidentDate(LocalDateTime.now().minusDays(5))
+                .accidentLat(7.2906)
+                .accidentLng(80.6337)
+                .district("Kandy")
+                .locationAddress("Near Kandy Lake Roundabout, Kandy")
+                .description("Side impact while merging; front left fender, headlight, and door panel damaged.")
+                .policeReportNo("PR-KDY-2026-408")
+                .status(ClaimStatus.PENDING_APPROVAL)
+                .policyCheckPassed(true)
+                .policyCheckNotes("Cover Type: COMPREHENSIVE | Max Cover: Rs. 9000000.00 | Excess: Rs. 35000.00")
+                .assignedAssessor(assessorKandy)
+                .assignedOfficer(officer)
+                .recommendedAmount(new BigDecimal("240000.00"))
+                .createdAt(Instant.now().minus(5, ChronoUnit.DAYS))
+                .build());
+
+        assessorReportRepository.save(AssessorReport.builder()
+                .claim(claim2)
+                .assessor(assessorKandy)
+                .siteVisitTime(LocalDateTime.now().minusDays(4))
+                .damageSeverity(DamageSeverity.MODERATE)
+                .damageDescription("Front left fender bent, LED headlamp cracked, left front door scratched.")
+                .estimatedRepairCost(new BigDecimal("260000.00"))
+                .recommendation(AssessmentRecommendation.PROCEED_WITH_REPAIR)
+                .build());
+
+        GarageEstimate est2a = buildSubmittedEstimate(claim2, garageKandy, EstimateStatus.SELECTED, 6,
+                List.of(
+                        item(LineItemCategory.PARTS, "Front Left Fender + LED Headlamp", 1, "195000.00"),
+                        item(LineItemCategory.PAINT, "Metallic Grey Paint Blend", 1, "45000.00"),
+                        item(LineItemCategory.LABOR, "Tinkering & Refitting", 1, "35000.00")
+                ));
+        buildSubmittedEstimate(claim2, garageColombo, EstimateStatus.NOT_SELECTED, 8,
+                List.of(
+                        item(LineItemCategory.PARTS, "Front Left Fender + LED Headlamp", 1, "230000.00"),
+                        item(LineItemCategory.PAINT, "Full Side Panel Paint", 1, "55000.00"),
+                        item(LineItemCategory.LABOR, "Labor & Calibration", 1, "45000.00")
+                ));
+        claim2.setSelectedEstimateId(est2a.getId());
+        claimRepository.save(claim2);
+
+        claimApprovalRepository.save(ClaimApproval.builder()
+                .claim(claim2)
+                .rule(tier2Rule)
+                .requiredRole(Role.CLAIMS_MANAGER)
+                .levelOrder(2)
+                .decision(ApprovalDecision.PENDING)
+                .build());
+
+        // 7. Claim 3 — FLAGGED SUSPICIOUS + ESTIMATES_REQUESTED (Manager Suspicious Queue + Garage Request)
+        Claim claim3 = claimRepository.save(Claim.builder()
+                .claimNumber("CLM-2026-10003")
+                .policy(policy1)
+                .policyholder(customer1)
+                .accidentDate(LocalDateTime.now().minusDays(2))
+                .accidentLat(6.8649)
+                .accidentLng(79.8997)
+                .district("Colombo")
+                .locationAddress("Nugegoda Flyover, Colombo")
+                .description("Front bumper and radiator damage claimed after hitting a roadside barrier.")
+                .status(ClaimStatus.ESTIMATES_REQUESTED)
+                .policyCheckPassed(true)
+                .policyCheckNotes("Cover Type: COMPREHENSIVE | Max Cover: Rs. 6500000.00 | Excess: Rs. 25000.00")
+                .assignedAssessor(assessorColombo)
+                .assignedOfficer(officer)
+                .isSuspicious(true)
+                .suspiciousStatus(SuspiciousStatus.FLAGGED)
+                .suspiciousCategory("INCONSISTENT_DAMAGE")
+                .suspiciousReason("Old rust visible on radiator mountings; damage appears pre-existing.")
+                .suspiciousFlaggedBy(assessorColomboUser)
+                .build());
+
+        estimateRepository.save(GarageEstimate.builder()
+                .claim(claim3)
+                .garage(garageColombo)
+                .status(EstimateStatus.REQUESTED)
+                .build());
+
+        // 8. Claim 4 — ASSESSOR_ASSIGNED (Ready for Assessor Field Console)
+        Claim claim4 = claimRepository.save(Claim.builder()
+                .claimNumber("CLM-2026-10004")
+                .policy(policy2)
+                .policyholder(customer2)
+                .accidentDate(LocalDateTime.now().minusHours(6))
+                .accidentLat(7.2955)
+                .accidentLng(80.6356)
+                .district("Kandy")
+                .locationAddress("Dalada Veediya, Kandy")
+                .description("Side mirror and right fender scraped by a passing bus.")
+                .status(ClaimStatus.ASSESSOR_ASSIGNED)
+                .policyCheckPassed(true)
+                .policyCheckNotes("Cover Type: COMPREHENSIVE | Max Cover: Rs. 9000000.00 | Excess: Rs. 35000.00")
+                .assignedAssessor(assessorKandy)
+                .build());
+
+        // 9. Notifications & Audit Logs
+        notificationRepository.saveAll(List.of(
+                Notification.builder()
+                        .user(manager)
+                        .claim(claim2)
+                        .title("Approval Required: CLM-2026-10002")
+                        .message("Claim CLM-2026-10002 (Rs. 240,000.00) requires Claims Manager approval.")
+                        .type(NotificationType.APPROVAL_REQUIRED)
+                        .build(),
+                Notification.builder()
+                        .user(manager)
+                        .claim(claim3)
+                        .title("Suspicious Claim Flagged: CLM-2026-10003")
+                        .message("Assessor Kasun Bandara flagged CLM-2026-10003 for inconsistent damage.")
+                        .type(NotificationType.SUSPICIOUS_FLAG)
+                        .build(),
+                Notification.builder()
+                        .user(assessorKandyUser)
+                        .claim(claim4)
+                        .title("New Accident Case Assigned: CLM-2026-10004")
+                        .message("Inspect CP BAA-7721 at Dalada Veediya, Kandy.")
+                        .type(NotificationType.ASSIGNMENT)
+                        .build(),
+                Notification.builder()
+                        .user(customer1)
+                        .claim(claim1)
+                        .title("Claim Settled & Paid: CLM-2026-10001")
+                        .message("Payment of Rs. 185,000.00 (Ref: BOC-TXN-992811) settled to Lanka Auto Care.")
+                        .type(NotificationType.PAYMENT)
+                        .build()
+        ));
+
+        auditLogRepository.saveAll(List.of(
+                AuditLog.builder()
+                        .entityType("CLAIM").entityId(claim1.getId()).action("PAYMENT_RECORDED")
+                        .performedBy(manager).performedByName(manager.getFullName()).performedRole(Role.CLAIMS_MANAGER.name())
+                        .oldValue("FINAL_BILL_SUBMITTED").newValue("PAID | Rs. 185000.00")
+                        .reason("Bank transfer BOC-TXN-992811").build(),
+                AuditLog.builder()
+                        .entityType("CLAIM").entityId(claim2.getId()).action("ESTIMATE_SELECTED")
+                        .performedBy(officer).performedByName(officer.getFullName()).performedRole(Role.CLAIMS_OFFICER.name())
+                        .oldValue("ESTIMATES_SUBMITTED").newValue("PENDING_APPROVAL | Rs. 240000.00")
+                        .reason("Lowest quote from Kandy Motors & Bodywork").build(),
+                AuditLog.builder()
+                        .entityType("CLAIM").entityId(claim3.getId()).action("FLAGGED_SUSPICIOUS")
+                        .performedBy(assessorColomboUser).performedByName(assessorColomboUser.getFullName()).performedRole(Role.ASSESSOR.name())
+                        .oldValue("NONE").newValue("FLAGGED (INCONSISTENT_DAMAGE)")
+                        .reason("Old rust visible on radiator mountings").build(),
+                AuditLog.builder()
+                        .entityType("POLICY").entityId(policy1.getId()).action("POLICY_CREATED")
+                        .performedBy(admin).performedByName(admin.getFullName()).performedRole(Role.ADMIN.name())
+                        .newValue("POL-2026-100001 (WP CAB-4582)").reason("Demo data seed").build()
+        ));
+
+        log.info("Seeded full Sri Lankan demo dataset (9 users, 2 assessors, 2 garages, 3 policies, 4 claims).");
+    }
+
+    private User createUser(String name, String email, String passHash, String phone, String nic, Role role) {
+        return userRepository.findByEmailIgnoreCase(email).orElseGet(() ->
+                userRepository.save(User.builder()
+                        .fullName(name)
+                        .email(email)
+                        .passwordHash(passHash)
+                        .phone(phone)
+                        .nicNumber(nic)
+                        .role(role)
+                        .isActive(true)
+                        .build()));
+    }
+
+    private GarageEstimate buildSubmittedEstimate(
+            Claim claim, Garage garage, EstimateStatus status, int days, List<EstimateLineItem> items
+    ) {
+        BigDecimal total = items.stream()
+                .map(EstimateLineItem::getLineTotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        GarageEstimate est = GarageEstimate.builder()
+                .claim(claim)
+                .garage(garage)
+                .status(status)
+                .totalAmount(total)
+                .estimatedDays(days)
+                .submittedAt(Instant.now().minus(3, ChronoUnit.DAYS))
+                .build();
+
+        for (EstimateLineItem li : items) {
+            li.setEstimate(est);
+            est.getLineItems().add(li);
+        }
+        return estimateRepository.save(est);
+    }
+
+    private EstimateLineItem item(LineItemCategory category, String desc, int qty, String unitPrice) {
+        BigDecimal price = new BigDecimal(unitPrice);
+        return EstimateLineItem.builder()
+                .category(category)
+                .description(desc)
+                .quantity(qty)
+                .unitPrice(price)
+                .lineTotal(price.multiply(BigDecimal.valueOf(qty)))
+                .build();
     }
 }
