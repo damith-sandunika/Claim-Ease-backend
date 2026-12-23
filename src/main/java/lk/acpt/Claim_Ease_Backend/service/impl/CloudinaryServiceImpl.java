@@ -5,20 +5,27 @@ import com.cloudinary.utils.ObjectUtils;
 import lk.acpt.Claim_Ease_Backend.exception.FileUploadException;
 import lk.acpt.Claim_Ease_Backend.service.CloudinaryService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CloudinaryServiceImpl implements CloudinaryService {
 
     private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of(
-            "image/jpeg", "image/png", "image/webp", "application/pdf"
+            "image/jpeg", "image/jpg", "image/png", "image/webp", "application/pdf"
     );
     private static final long MAX_SIZE_BYTES = 10L * 1024L * 1024L;
 
@@ -26,6 +33,12 @@ public class CloudinaryServiceImpl implements CloudinaryService {
 
     @Value("${cloudinary.cloud-name:}")
     private String cloudName;
+
+    @Value("${app.upload.dir:uploads}")
+    private String uploadDir;
+
+    @Value("${app.base-url:http://localhost:8080}")
+    private String appBaseUrl;
 
     @Override
     @SuppressWarnings("unchecked")
@@ -37,12 +50,15 @@ public class CloudinaryServiceImpl implements CloudinaryService {
             throw new FileUploadException("File size exceeds 10 MB limit");
         }
         String contentType = file.getContentType();
-        if (contentType == null || !ALLOWED_CONTENT_TYPES.contains(contentType)) {
-            throw new FileUploadException("Unsupported file type. Allowed: JPEG, PNG, WEBP, PDF");
+        if (contentType == null || !ALLOWED_CONTENT_TYPES.contains(contentType.toLowerCase())) {
+            throw new FileUploadException("Unsupported file type. Allowed: JPG, JPEG, PNG, WEBP, PDF");
         }
+
+        // Local disk storage fallback when Cloudinary credentials are not configured yet
         if (cloudName == null || cloudName.isBlank()) {
-            throw new FileUploadException("Cloudinary credentials are not configured on the server");
+            return saveLocally(file, folder);
         }
+
         try {
             Map<String, Object> result = cloudinary.uploader().upload(
                     file.getBytes(),
@@ -57,6 +73,35 @@ public class CloudinaryServiceImpl implements CloudinaryService {
             );
         } catch (IOException ex) {
             throw new FileUploadException("Failed to upload file to Cloudinary", ex);
+        }
+    }
+
+    private Map<String, String> saveLocally(MultipartFile file, String folder) {
+        try {
+            String safeFolder = (folder == null || folder.isBlank())
+                    ? "general"
+                    : folder.replaceAll("[^a-zA-Z0-9/_-]", "_");
+            String originalName = file.getOriginalFilename() != null ? file.getOriginalFilename() : "file";
+            String safeName = originalName.replaceAll("[^a-zA-Z0-9._-]", "_");
+            String uniqueName = UUID.randomUUID().toString().substring(0, 8) + "_" + safeName;
+
+            Path targetDir = Paths.get(uploadDir, safeFolder).toAbsolutePath().normalize();
+            Files.createDirectories(targetDir);
+
+            Path targetFile = targetDir.resolve(uniqueName);
+            Files.copy(file.getInputStream(), targetFile, StandardCopyOption.REPLACE_EXISTING);
+
+            String relativePath = safeFolder + "/" + uniqueName;
+            String baseUrl = appBaseUrl.endsWith("/") ? appBaseUrl.substring(0, appBaseUrl.length() - 1) : appBaseUrl;
+            String publicUrl = baseUrl + "/uploads/" + relativePath;
+
+            log.info("Saved uploaded file locally: {}", targetFile);
+            return Map.of(
+                    "publicId", "local/" + relativePath,
+                    "secureUrl", publicUrl
+            );
+        } catch (IOException ex) {
+            throw new FileUploadException("Failed to save uploaded file locally", ex);
         }
     }
 }
