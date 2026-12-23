@@ -56,14 +56,25 @@ public class PolicyServiceImpl implements PolicyService {
                 .policyholder(policyholder)
                 .holderName(request.getHolderName().trim())
                 .holderNic(request.getHolderNic().trim().toUpperCase())
+                .holderPhone(request.getHolderPhone())
+                .holderEmail(request.getHolderEmail())
+                .holderAddress(request.getHolderAddress())
                 .vehicleRegNo(request.getVehicleRegNo().trim().toUpperCase())
                 .vehicleType(request.getVehicleType())
                 .vehicleMake(request.getVehicleMake().trim())
                 .vehicleModel(request.getVehicleModel().trim())
                 .vehicleYear(request.getVehicleYear())
+                .chassisNumber(request.getChassisNumber())
+                .engineNumber(request.getEngineNumber())
+                .vehicleColor(request.getVehicleColor())
+                .fuelType(request.getFuelType())
+                .engineCapacityCc(request.getEngineCapacityCc())
                 .coverType(request.getCoverType())
                 .coverAmount(request.getCoverAmount())
                 .excessAmount(request.getExcessAmount() != null ? request.getExcessAmount() : BigDecimal.ZERO)
+                .annualPremium(request.getAnnualPremium())
+                .noClaimBonusPercent(request.getNoClaimBonusPercent())
+                .specialConditions(request.getSpecialConditions())
                 .startDate(request.getStartDate())
                 .endDate(request.getEndDate())
                 .status(request.getStatus() != null ? request.getStatus() : PolicyStatus.ACTIVE)
@@ -90,14 +101,25 @@ public class PolicyServiceImpl implements PolicyService {
         String oldSummary = policy.getStatus() + " | Rs. " + policy.getCoverAmount();
         policy.setHolderName(request.getHolderName().trim());
         policy.setHolderNic(request.getHolderNic().trim().toUpperCase());
+        policy.setHolderPhone(request.getHolderPhone());
+        policy.setHolderEmail(request.getHolderEmail());
+        policy.setHolderAddress(request.getHolderAddress());
         policy.setVehicleRegNo(request.getVehicleRegNo().trim().toUpperCase());
         policy.setVehicleType(request.getVehicleType());
         policy.setVehicleMake(request.getVehicleMake().trim());
         policy.setVehicleModel(request.getVehicleModel().trim());
         policy.setVehicleYear(request.getVehicleYear());
+        policy.setChassisNumber(request.getChassisNumber());
+        policy.setEngineNumber(request.getEngineNumber());
+        policy.setVehicleColor(request.getVehicleColor());
+        policy.setFuelType(request.getFuelType());
+        policy.setEngineCapacityCc(request.getEngineCapacityCc());
         policy.setCoverType(request.getCoverType());
         policy.setCoverAmount(request.getCoverAmount());
         policy.setExcessAmount(request.getExcessAmount() != null ? request.getExcessAmount() : BigDecimal.ZERO);
+        policy.setAnnualPremium(request.getAnnualPremium());
+        policy.setNoClaimBonusPercent(request.getNoClaimBonusPercent());
+        policy.setSpecialConditions(request.getSpecialConditions());
         policy.setStartDate(request.getStartDate());
         policy.setEndDate(request.getEndDate());
         if (request.getStatus() != null) {

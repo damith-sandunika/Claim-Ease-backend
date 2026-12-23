@@ -18,6 +18,10 @@ public class PolicyRequest {
     @NotBlank(message = "Policyholder NIC is required")
     private String holderNic;
 
+    private String holderPhone;
+    private String holderEmail;
+    private String holderAddress;
+
     private Long policyholderId;
 
     @NotBlank(message = "Vehicle registration number is required")
@@ -37,6 +41,12 @@ public class PolicyRequest {
     @Max(2035)
     private Integer vehicleYear;
 
+    private String chassisNumber;
+    private String engineNumber;
+    private String vehicleColor;
+    private String fuelType;
+    private Integer engineCapacityCc;
+
     @NotBlank(message = "Cover type is required")
     private String coverType;
 
@@ -46,6 +56,15 @@ public class PolicyRequest {
 
     @DecimalMin(value = "0.00", message = "Excess amount cannot be negative")
     private BigDecimal excessAmount;
+
+    @DecimalMin(value = "0.00", message = "Annual premium cannot be negative")
+    private BigDecimal annualPremium;
+
+    @Min(0)
+    @Max(100)
+    private Integer noClaimBonusPercent;
+
+    private String specialConditions;
 
     @NotNull(message = "Start date is required")
     private LocalDate startDate;

@@ -34,6 +34,15 @@ public class Policy {
     @Column(name = "holder_nic", nullable = false, length = 20)
     private String holderNic;
 
+    @Column(name = "holder_phone", length = 25)
+    private String holderPhone;
+
+    @Column(name = "holder_email", length = 150)
+    private String holderEmail;
+
+    @Column(name = "holder_address", length = 255)
+    private String holderAddress;
+
     @Column(name = "vehicle_reg_no", nullable = false, length = 30)
     private String vehicleRegNo;
 
@@ -49,6 +58,21 @@ public class Policy {
     @Column(name = "vehicle_year", nullable = false)
     private Integer vehicleYear;
 
+    @Column(name = "chassis_number", length = 80)
+    private String chassisNumber;
+
+    @Column(name = "engine_number", length = 80)
+    private String engineNumber;
+
+    @Column(name = "vehicle_color", length = 40)
+    private String vehicleColor;
+
+    @Column(name = "fuel_type", length = 30)
+    private String fuelType;
+
+    @Column(name = "engine_capacity_cc")
+    private Integer engineCapacityCc;
+
     @Column(name = "cover_type", nullable = false, length = 50)
     private String coverType;
 
@@ -58,6 +82,15 @@ public class Policy {
     @Column(name = "excess_amount", nullable = false, precision = 15, scale = 2)
     @Builder.Default
     private BigDecimal excessAmount = BigDecimal.ZERO;
+
+    @Column(name = "annual_premium", precision = 15, scale = 2)
+    private BigDecimal annualPremium;
+
+    @Column(name = "no_claim_bonus_percent")
+    private Integer noClaimBonusPercent;
+
+    @Column(name = "special_conditions", columnDefinition = "TEXT")
+    private String specialConditions;
 
     @Column(name = "start_date", nullable = false)
     private LocalDate startDate;
