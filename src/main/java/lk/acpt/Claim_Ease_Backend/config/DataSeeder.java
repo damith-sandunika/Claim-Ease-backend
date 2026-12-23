@@ -40,6 +40,7 @@ public class DataSeeder implements CommandLineRunner {
     private final VehicleTypeConfigRepository vehicleTypeRepo;
     private final CoverTypeConfigRepository coverTypeRepo;
     private final SystemSettingRepository systemSettingRepository;
+    private final DocumentLayoutRepository documentLayoutRepository;
     private final AuditLogRepository auditLogRepository;
     private final PasswordEncoder passwordEncoder;
 
@@ -62,9 +63,23 @@ public class DataSeeder implements CommandLineRunner {
         List<ApprovalRule> rules = seedDefaultApprovalRules();
         seedDefaultMasterTypes();
         seedDefaultSystemSettings();
+        seedDefaultDocumentLayouts();
         seedDefaultNotificationTemplates();
         seedDemoData(admin, rules);
         seedSampleNotificationLogs();
+    }
+
+    private void seedDefaultDocumentLayouts() {
+        int seeded = 0;
+        for (DocumentLayout def : lk.acpt.Claim_Ease_Backend.util.DocumentLayoutDefaults.getAllDefaults()) {
+            if (documentLayoutRepository.findByLayoutCode(def.getLayoutCode()).isEmpty()) {
+                documentLayoutRepository.save(def);
+                seeded++;
+            }
+        }
+        if (seeded > 0) {
+            log.info("Seeded {} default printable document layouts", seeded);
+        }
     }
 
     private void seedDefaultMasterTypes() {
