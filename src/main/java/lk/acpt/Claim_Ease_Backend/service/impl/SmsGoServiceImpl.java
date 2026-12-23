@@ -31,7 +31,7 @@ public class SmsGoServiceImpl implements SmsGoService {
     @Value("${app.sms.gateway:mock}")
     private String gateway;
 
-    @Value("${app.sms.api-url:https://api.smsgo.lk/api/v1/send}")
+    @Value("${app.sms.api-url:https://api.smsgo.lk/api/v1/sms/send}")
     private String apiUrl;
 
     @Value("${app.sms.api-key:}")
@@ -50,11 +50,14 @@ public class SmsGoServiceImpl implements SmsGoService {
         if (recipient == null || recipient.getPhone() == null || recipient.getPhone().isBlank()) {
             return;
         }
-        String phone = recipient.getPhone().trim();
+        String phone = normalizeSriLankaPhone(recipient.getPhone());
         String activeGateway = settingService.getString("sms_gateway", gateway);
         String activeApiUrl = settingService.getString("smsgo_api_url", apiUrl);
         String activeApiKey = settingService.getString("smsgo_api_key", apiKey);
         String activeMask = settingService.getString("smsgo_mask", mask);
+        if (activeApiUrl != null) activeApiUrl = activeApiUrl.trim();
+        if (activeApiKey != null) activeApiKey = activeApiKey.trim();
+        if (activeMask != null) activeMask = activeMask.trim();
 
         DispatchStatus status;
         String providerResponse;
@@ -104,11 +107,20 @@ public class SmsGoServiceImpl implements SmsGoService {
                 .claimNumber(claim != null ? claim.getClaimNumber() : null)
                 .recipientName(recipient.getFullName())
                 .recipientTarget(phone)
-                .subject("SMS Alert (" + mask + ")")
+                .subject("SMS Alert (" + activeMask + ")")
                 .message(message)
                 .status(status)
                 .providerResponse(providerResponse)
                 .build());
+    }
+
+    private String normalizeSriLankaPhone(String raw) {
+        if (raw == null) return "";
+        String digits = raw.replaceAll("[^0-9]", "");
+        if (digits.startsWith("0") && digits.length() == 10) {
+            return "94" + digits.substring(1);
+        }
+        return digits;
     }
 
     private String escapeJson(String s) {

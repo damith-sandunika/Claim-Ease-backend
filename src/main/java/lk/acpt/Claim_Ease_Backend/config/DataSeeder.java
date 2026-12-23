@@ -240,7 +240,7 @@ public class DataSeeder implements CommandLineRunner {
                 SystemSetting.builder().settingKey("policy_renewal_reminder_days").settingValue("30").category("CLAIMS").label("Policy Renewal Reminder Window (Days)").description("Days before policy expiry to show renewal reminders").isSecret(false).build(),
 
                 SystemSetting.builder().settingKey("sms_gateway").settingValue("mock").category("SMSGO").label("SMS Gateway Mode").description("Use 'mock' for local testing or 'smsgo' for live SMSGo API dispatch").isSecret(false).build(),
-                SystemSetting.builder().settingKey("smsgo_api_url").settingValue("https://api.smsgo.lk/api/v1/send").category("SMSGO").label("SMSGo API Endpoint URL").description("POST endpoint for SMSGo gateway").isSecret(false).build(),
+                SystemSetting.builder().settingKey("smsgo_api_url").settingValue("https://api.smsgo.lk/api/v1/sms/send").category("SMSGO").label("SMSGo API Endpoint URL").description("POST endpoint for SMSGo gateway").isSecret(false).build(),
                 SystemSetting.builder().settingKey("smsgo_api_key").settingValue("").category("SMSGO").label("SMSGo X-API-Key").description("Secret API key sent in X-API-Key header").isSecret(true).build(),
                 SystemSetting.builder().settingKey("smsgo_mask").settingValue("ClaimEase").category("SMSGO").label("SMSGo Sender Mask").description("Registered sender ID mask (e.g. ClaimEase)").isSecret(false).build(),
 
