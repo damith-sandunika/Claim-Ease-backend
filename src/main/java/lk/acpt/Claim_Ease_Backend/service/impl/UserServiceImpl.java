@@ -1,23 +1,22 @@
 package lk.acpt.Claim_Ease_Backend.service.impl;
 
 import lk.acpt.Claim_Ease_Backend.dto.request.CreateStaffUserRequest;
-import lk.acpt.Claim_Ease_Backend.dto.response.PolicyholderDetailResponse;
-import lk.acpt.Claim_Ease_Backend.dto.response.PolicyholderSummaryResponse;
-import lk.acpt.Claim_Ease_Backend.dto.response.UserResponse;
+import lk.acpt.Claim_Ease_Backend.dto.request.UpdateStaffUserRequest;
+import lk.acpt.Claim_Ease_Backend.dto.response.*;
 import lk.acpt.Claim_Ease_Backend.entity.Assessor;
+import lk.acpt.Claim_Ease_Backend.entity.Claim;
 import lk.acpt.Claim_Ease_Backend.entity.User;
 import lk.acpt.Claim_Ease_Backend.entity.enums.AvailabilityStatus;
+import lk.acpt.Claim_Ease_Backend.entity.enums.ClaimStatus;
 import lk.acpt.Claim_Ease_Backend.entity.enums.Role;
 import lk.acpt.Claim_Ease_Backend.exception.BadRequestException;
 import lk.acpt.Claim_Ease_Backend.exception.DuplicateResourceException;
 import lk.acpt.Claim_Ease_Backend.exception.ResourceNotFoundException;
+import lk.acpt.Claim_Ease_Backend.mapper.AssessorMapper;
 import lk.acpt.Claim_Ease_Backend.mapper.ClaimMapper;
 import lk.acpt.Claim_Ease_Backend.mapper.PolicyMapper;
 import lk.acpt.Claim_Ease_Backend.mapper.UserMapper;
-import lk.acpt.Claim_Ease_Backend.repository.AssessorRepository;
-import lk.acpt.Claim_Ease_Backend.repository.ClaimRepository;
-import lk.acpt.Claim_Ease_Backend.repository.PolicyRepository;
-import lk.acpt.Claim_Ease_Backend.repository.UserRepository;
+import lk.acpt.Claim_Ease_Backend.repository.*;
 import lk.acpt.Claim_Ease_Backend.service.AuditLogService;
 import lk.acpt.Claim_Ease_Backend.service.UserService;
 import lombok.RequiredArgsConstructor;
@@ -40,8 +39,10 @@ public class UserServiceImpl implements UserService {
     private final AssessorRepository assessorRepository;
     private final PolicyRepository policyRepository;
     private final ClaimRepository claimRepository;
+    private final AuditLogRepository auditLogRepository;
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
+    private final AssessorMapper assessorMapper;
     private final PolicyMapper policyMapper;
     private final ClaimMapper claimMapper;
     private final AuditLogService auditLogService;
@@ -60,6 +61,107 @@ public class UserServiceImpl implements UserService {
                 ? userRepository.findByRole(role)
                 : userRepository.findAll().stream().filter(u -> STAFF_ROLES.contains(u.getRole())).toList();
         return users.stream().map(userMapper::toResponse).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public StaffDetailResponse getStaffDetail(Long userId) {
+        User u = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        AssessorResponse assessorResp = null;
+        List<Claim> jobs;
+        if (u.getRole() == Role.ASSESSOR) {
+            Assessor a = assessorRepository.findByUserId(u.getId()).orElse(null);
+            if (a != null) {
+                long active = claimRepository.countByAssignedAssessorIdAndStatusIn(a.getId(), List.of(ClaimStatus.ASSESSOR_ASSIGNED));
+                assessorResp = assessorMapper.toResponse(a, active);
+                jobs = claimRepository.findByAssignedAssessorIdOrderByCreatedAtDesc(a.getId());
+            } else {
+                jobs = List.of();
+            }
+        } else {
+            jobs = claimRepository.findByAssignedOfficerIdOrderByCreatedAtDesc(u.getId());
+        }
+
+        List<AuditLogResponse> activity = auditLogRepository.findTop50ByPerformedByIdOrderByCreatedAtDesc(u.getId())
+                .stream()
+                .map(log -> AuditLogResponse.builder()
+                        .id(log.getId())
+                        .entityType(log.getEntityType())
+                        .entityId(log.getEntityId())
+                        .action(log.getAction())
+                        .performedById(u.getId())
+                        .performedByName(log.getPerformedByName())
+                        .performedRole(log.getPerformedRole())
+                        .oldValue(log.getOldValue())
+                        .newValue(log.getNewValue())
+                        .reason(log.getReason())
+                        .createdAt(log.getCreatedAt())
+                        .build())
+                .toList();
+
+        return StaffDetailResponse.builder()
+                .id(u.getId())
+                .fullName(u.getFullName())
+                .email(u.getEmail())
+                .phone(u.getPhone())
+                .nicNumber(u.getNicNumber())
+                .role(u.getRole())
+                .isActive(u.getIsActive())
+                .createdAt(u.getCreatedAt())
+                .assessorProfile(assessorResp)
+                .assignedJobs(jobs.stream().map(claimMapper::toSummary).toList())
+                .recentActivity(activity)
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public UserResponse updateStaffUser(Long userId, UpdateStaffUserRequest request, Long actorId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        User actor = userRepository.findById(actorId)
+                .orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
+
+        String oldRole = user.getRole().name();
+        user.setFullName(request.getFullName().trim());
+        user.setPhone(request.getPhone().trim());
+        user.setNicNumber(request.getNicNumber() != null && !request.getNicNumber().isBlank()
+                ? request.getNicNumber().trim().toUpperCase() : null);
+        user.setRole(request.getRole());
+        if (request.getIsActive() != null) {
+            user.setIsActive(request.getIsActive());
+        }
+        if (request.getNewPassword() != null && !request.getNewPassword().isBlank()) {
+            if (request.getNewPassword().length() < 6) {
+                throw new BadRequestException("New password must be at least 6 characters");
+            }
+            user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        }
+
+        User saved = userRepository.save(user);
+
+        if (saved.getRole() == Role.ASSESSOR) {
+            Assessor assessor = assessorRepository.findByUserId(saved.getId())
+                    .orElseGet(() -> Assessor.builder()
+                            .user(saved)
+                            .district("Colombo")
+                            .availabilityStatus(AvailabilityStatus.AVAILABLE)
+                            .build());
+            if (request.getDistrict() != null && !request.getDistrict().isBlank()) {
+                assessor.setDistrict(request.getDistrict().trim());
+            }
+            if (request.getAvailabilityStatus() != null) {
+                assessor.setAvailabilityStatus(request.getAvailabilityStatus());
+            }
+            assessorRepository.save(assessor);
+        }
+
+        auditLogService.log("USER", saved.getId(), "USER_UPDATED", actor, oldRole,
+                saved.getFullName() + " (" + saved.getRole() + ")", "Updated by Admin");
+
+        return userMapper.toResponse(saved);
     }
 
     @Override

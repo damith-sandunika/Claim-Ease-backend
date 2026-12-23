@@ -13,6 +13,7 @@ public interface ClaimRepository extends JpaRepository<Claim, Long> {
     List<Claim> findByPolicyholderIdOrderByCreatedAtDesc(Long policyholderId);
     List<Claim> findByPolicyIdOrderByCreatedAtDesc(Long policyId);
     List<Claim> findByAssignedAssessorIdOrderByCreatedAtDesc(Long assessorId);
+    List<Claim> findByAssignedOfficerIdOrderByCreatedAtDesc(Long officerId);
     List<Claim> findAllByOrderByCreatedAtDesc();
     List<Claim> findBySuspiciousStatusOrderByCreatedAtDesc(SuspiciousStatus status);
     List<Claim> findByStatusOrderByCreatedAtDesc(ClaimStatus status);

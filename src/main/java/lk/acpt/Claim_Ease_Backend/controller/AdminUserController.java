@@ -3,8 +3,10 @@ package lk.acpt.Claim_Ease_Backend.controller;
 import jakarta.validation.Valid;
 import lk.acpt.Claim_Ease_Backend.dto.common.ApiResponse;
 import lk.acpt.Claim_Ease_Backend.dto.request.CreateStaffUserRequest;
+import lk.acpt.Claim_Ease_Backend.dto.request.UpdateStaffUserRequest;
 import lk.acpt.Claim_Ease_Backend.dto.response.PolicyholderDetailResponse;
 import lk.acpt.Claim_Ease_Backend.dto.response.PolicyholderSummaryResponse;
+import lk.acpt.Claim_Ease_Backend.dto.response.StaffDetailResponse;
 import lk.acpt.Claim_Ease_Backend.dto.response.UserResponse;
 import lk.acpt.Claim_Ease_Backend.entity.enums.Role;
 import lk.acpt.Claim_Ease_Backend.security.CustomUserDetails;
@@ -35,6 +37,20 @@ public class AdminUserController {
     @GetMapping("/staff")
     public ResponseEntity<ApiResponse<List<UserResponse>>> getStaffUsers(@RequestParam(required = false) Role role) {
         return ResponseEntity.ok(ApiResponse.ok(userService.getStaffUsers(role)));
+    }
+
+    @GetMapping("/staff/{id}")
+    public ResponseEntity<ApiResponse<StaffDetailResponse>> getStaffDetail(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.ok(userService.getStaffDetail(id)));
+    }
+
+    @PutMapping("/staff/{id}")
+    public ResponseEntity<ApiResponse<UserResponse>> updateStaffUser(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateStaffUserRequest request,
+            @AuthenticationPrincipal CustomUserDetails actor
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok("Staff user updated", userService.updateStaffUser(id, request, actor.getId())));
     }
 
     @GetMapping("/policyholders")
