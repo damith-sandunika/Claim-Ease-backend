@@ -24,6 +24,7 @@ public class CreateStaffUserRequest {
     private String phone;
 
     private String nicNumber;
+    private String address;
 
     @NotNull(message = "Role is required")
     private Role role;

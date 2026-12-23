@@ -12,12 +12,8 @@ public class PolicyRequest {
     @NotBlank(message = "Policy number is required")
     private String policyNumber;
 
-    @NotBlank(message = "Policyholder name is required")
     private String holderName;
-
-    @NotBlank(message = "Policyholder NIC is required")
     private String holderNic;
-
     private String holderPhone;
     private String holderEmail;
     private String holderAddress;

@@ -34,6 +34,9 @@ public class User {
     @Column(name = "nic_number", unique = true, length = 20)
     private String nicNumber;
 
+    @Column(length = 255)
+    private String address;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private Role role;

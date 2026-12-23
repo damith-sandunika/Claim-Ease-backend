@@ -14,6 +14,7 @@ public class PolicyholderDetailResponse {
     private String email;
     private String phone;
     private String nicNumber;
+    private String address;
     private Boolean isActive;
     private Instant createdAt;
     private List<PolicyResponse> policies;

@@ -15,6 +15,7 @@ public class StaffDetailResponse {
     private String email;
     private String phone;
     private String nicNumber;
+    private String address;
     private Role role;
     private Boolean isActive;
     private Instant createdAt;

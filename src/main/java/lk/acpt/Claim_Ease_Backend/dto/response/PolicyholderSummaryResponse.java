@@ -13,6 +13,7 @@ public class PolicyholderSummaryResponse {
     private String email;
     private String phone;
     private String nicNumber;
+    private String address;
     private Boolean isActive;
     private long policyCount;
     private long claimCount;

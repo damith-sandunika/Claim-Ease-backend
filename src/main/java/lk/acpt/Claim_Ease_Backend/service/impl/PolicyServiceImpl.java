@@ -51,14 +51,24 @@ public class PolicyServiceImpl implements PolicyService {
                     .orElseThrow(() -> new ResourceNotFoundException("Policyholder user not found"));
         }
 
+        String hName = policyholder != null ? policyholder.getFullName() : request.getHolderName();
+        String hNic = policyholder != null ? policyholder.getNicNumber() : request.getHolderNic();
+        String hPhone = policyholder != null ? policyholder.getPhone() : request.getHolderPhone();
+        String hEmail = policyholder != null ? policyholder.getEmail() : request.getHolderEmail();
+        String hAddress = policyholder != null ? policyholder.getAddress() : request.getHolderAddress();
+
+        if (hName == null || hName.isBlank() || hNic == null || hNic.isBlank()) {
+            throw new BadRequestException("Select a valid policyholder with name and NIC");
+        }
+
         Policy policy = Policy.builder()
                 .policyNumber(request.getPolicyNumber().trim().toUpperCase())
                 .policyholder(policyholder)
-                .holderName(request.getHolderName().trim())
-                .holderNic(request.getHolderNic().trim().toUpperCase())
-                .holderPhone(request.getHolderPhone())
-                .holderEmail(request.getHolderEmail())
-                .holderAddress(request.getHolderAddress())
+                .holderName(hName.trim())
+                .holderNic(hNic.trim().toUpperCase())
+                .holderPhone(hPhone)
+                .holderEmail(hEmail)
+                .holderAddress(hAddress)
                 .vehicleRegNo(request.getVehicleRegNo().trim().toUpperCase())
                 .vehicleType(request.getVehicleType())
                 .vehicleMake(request.getVehicleMake().trim())
@@ -99,11 +109,22 @@ public class PolicyServiceImpl implements PolicyService {
                 .orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
 
         String oldSummary = policy.getStatus() + " | Rs. " + policy.getCoverAmount();
-        policy.setHolderName(request.getHolderName().trim());
-        policy.setHolderNic(request.getHolderNic().trim().toUpperCase());
-        policy.setHolderPhone(request.getHolderPhone());
-        policy.setHolderEmail(request.getHolderEmail());
-        policy.setHolderAddress(request.getHolderAddress());
+        if (request.getPolicyholderId() != null) {
+            User holder = userRepository.findById(request.getPolicyholderId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Policyholder not found"));
+            policy.setPolicyholder(holder);
+            policy.setHolderName(holder.getFullName());
+            policy.setHolderNic(holder.getNicNumber());
+            policy.setHolderPhone(holder.getPhone());
+            policy.setHolderEmail(holder.getEmail());
+            policy.setHolderAddress(holder.getAddress());
+        } else if (request.getHolderName() != null && !request.getHolderName().isBlank()) {
+            policy.setHolderName(request.getHolderName().trim());
+            policy.setHolderNic(request.getHolderNic() != null ? request.getHolderNic().trim().toUpperCase() : policy.getHolderNic());
+            policy.setHolderPhone(request.getHolderPhone());
+            policy.setHolderEmail(request.getHolderEmail());
+            policy.setHolderAddress(request.getHolderAddress());
+        }
         policy.setVehicleRegNo(request.getVehicleRegNo().trim().toUpperCase());
         policy.setVehicleType(request.getVehicleType());
         policy.setVehicleMake(request.getVehicleMake().trim());
