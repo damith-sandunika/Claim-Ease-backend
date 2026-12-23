@@ -310,7 +310,28 @@ public class ClaimServiceImpl implements ClaimService {
                 .estimatedRepairCost(request.getEstimatedRepairCost())
                 .recommendation(request.getRecommendation())
                 .notes(request.getNotes())
+                .accidentType(request.getAccidentType())
+                .weatherCondition(request.getWeatherCondition())
+                .odometerKm(request.getOdometerKm())
+                .vehicleDrivable(request.getVehicleDrivable())
+                .driverName(request.getDriverName())
+                .driverLicenseNo(request.getDriverLicenseNo())
+                .driverLicenseStatus(request.getDriverLicenseStatus())
+                .driverPhone(request.getDriverPhone())
+                .docsVerified(request.getDocsVerified())
+                .alcoholSuspected(request.getAlcoholSuspected())
+                .policeStation(request.getPoliceStation())
+                .policeReportNo(request.getPoliceReportNo())
+                .injuriesReported(request.getInjuriesReported())
+                .injuryDetails(request.getInjuryDetails())
+                .thirdPartyInvolved(request.getThirdPartyInvolved())
+                .thirdPartyDetails(request.getThirdPartyDetails())
+                .damagedParts(request.getDamagedParts())
                 .build();
+
+        if (request.getPoliceReportNo() != null && !request.getPoliceReportNo().isBlank()) {
+            claim.setPoliceReportNo(request.getPoliceReportNo().trim());
+        }
 
         AssessorReport savedReport = assessorReportRepository.save(report);
 

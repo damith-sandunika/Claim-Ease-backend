@@ -29,4 +29,23 @@ public class AssessorReportRequest {
     private AssessmentRecommendation recommendation;
 
     private String notes;
+
+    // On-site verification & incident fields
+    private String accidentType;
+    private String weatherCondition;
+    private Integer odometerKm;
+    private Boolean vehicleDrivable;
+    private String driverName;
+    private String driverLicenseNo;
+    private String driverLicenseStatus;
+    private String driverPhone;
+    private Boolean docsVerified;
+    private Boolean alcoholSuspected;
+    private String policeStation;
+    private String policeReportNo;
+    private Boolean injuriesReported;
+    private String injuryDetails;
+    private Boolean thirdPartyInvolved;
+    private String thirdPartyDetails;
+    private String damagedParts;
 }

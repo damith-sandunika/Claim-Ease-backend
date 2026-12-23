@@ -50,6 +50,58 @@ public class AssessorReport {
     @Column(columnDefinition = "TEXT")
     private String notes;
 
+    // On-site incident, driver, police & technical verification details
+    @Column(name = "accident_type", length = 60)
+    private String accidentType;
+
+    @Column(name = "weather_condition", length = 50)
+    private String weatherCondition;
+
+    @Column(name = "odometer_km")
+    private Integer odometerKm;
+
+    @Column(name = "vehicle_drivable")
+    private Boolean vehicleDrivable;
+
+    @Column(name = "driver_name", length = 120)
+    private String driverName;
+
+    @Column(name = "driver_license_no", length = 50)
+    private String driverLicenseNo;
+
+    @Column(name = "driver_license_status", length = 30)
+    private String driverLicenseStatus;
+
+    @Column(name = "driver_phone", length = 25)
+    private String driverPhone;
+
+    @Column(name = "docs_verified")
+    private Boolean docsVerified;
+
+    @Column(name = "alcohol_suspected")
+    private Boolean alcoholSuspected;
+
+    @Column(name = "police_station", length = 100)
+    private String policeStation;
+
+    @Column(name = "police_report_no", length = 80)
+    private String policeReportNo;
+
+    @Column(name = "injuries_reported")
+    private Boolean injuriesReported;
+
+    @Column(name = "injury_details", columnDefinition = "TEXT")
+    private String injuryDetails;
+
+    @Column(name = "third_party_involved")
+    private Boolean thirdPartyInvolved;
+
+    @Column(name = "third_party_details", columnDefinition = "TEXT")
+    private String thirdPartyDetails;
+
+    @Column(name = "damaged_parts", columnDefinition = "TEXT")
+    private String damagedParts;
+
     @Column(name = "submitted_at", nullable = false, updatable = false)
     private Instant submittedAt;
 
