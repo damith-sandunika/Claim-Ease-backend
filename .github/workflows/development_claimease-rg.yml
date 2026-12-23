@@ -31,7 +31,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: java-app
-          path: '${{ github.workspace }}/target/Claim-Ease-Backend-*.jar'
+          path: '${{ github.workspace }}/target/Claim-Ease-Backend-0.0.1-SNAPSHOT.jar'
 
   deploy:
     runs-on: ubuntu-latest
@@ -59,4 +59,4 @@ jobs:
         with:
           app-name: 'claimease-rg'
           slot-name: 'Production'
-          package: 'Claim-Ease-Backend-*.jar'
+          package: 'Claim-Ease-Backend-0.0.1-SNAPSHOT.jar'
