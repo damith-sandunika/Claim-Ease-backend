@@ -245,7 +245,11 @@ public class DataSeeder implements CommandLineRunner {
                 SystemSetting.builder().settingKey("smsgo_mask").settingValue("ClaimEase").category("SMSGO").label("SMSGo Sender Mask").description("Registered sender ID mask (e.g. ClaimEase)").isSecret(false).build(),
 
                 SystemSetting.builder().settingKey("mail_enabled").settingValue("false").category("EMAIL").label("Enable Live SMTP Email").description("Set 'true' to send real emails via SMTP or 'false' for mock logging").isSecret(false).build(),
-                SystemSetting.builder().settingKey("mail_from").settingValue("noreply@claimease.lk").category("EMAIL").label("Sender From Address").description("Email address shown in the From header").isSecret(false).build()
+                SystemSetting.builder().settingKey("mail_host").settingValue("smtp.gmail.com").category("EMAIL").label("SMTP Host").description("SMTP server hostname (e.g. smtp.gmail.com, smtp.zoho.com, mail.dsrzone.com)").isSecret(false).build(),
+                SystemSetting.builder().settingKey("mail_port").settingValue("587").category("EMAIL").label("SMTP Port").description("587 for STARTTLS (recommended) or 465 for SSL").isSecret(false).build(),
+                SystemSetting.builder().settingKey("mail_username").settingValue("").category("EMAIL").label("SMTP Username / Email").description("SMTP login email address (e.g. yourname@gmail.com)").isSecret(false).build(),
+                SystemSetting.builder().settingKey("mail_password").settingValue("").category("EMAIL").label("SMTP Password / App Password").description("Gmail 16-character App Password or SMTP password").isSecret(true).build(),
+                SystemSetting.builder().settingKey("mail_from").settingValue("noreply@claimease.lk").category("EMAIL").label("Sender From Address").description("Email address shown in the From header (match SMTP username for Gmail)").isSecret(false).build()
         );
         for (SystemSetting s : defaults) {
             if (systemSettingRepository.findBySettingKey(s.getSettingKey()).isEmpty()) {
