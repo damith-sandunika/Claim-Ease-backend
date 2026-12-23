@@ -53,11 +53,7 @@ jobs:
           tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_D2DD8FAB321048E39A2A88B0A0BD4C38 }}
           subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_3C1F098DD0BA4A2B81E0F3C15CAB49E8 }}
 
-      - name: Deploy to Azure Web App
-        id: deploy-to-webapp
-        uses: azure/webapps-deploy@v3
-        with:
-          app-name: 'claimease-rg'
-          slot-name: 'Production'
-          package: 'Claim-Ease-Backend-0.0.1-SNAPSHOT.jar'
-          type: 'jar'
+      - name: Ensure Java 17 SE runtime and deploy JAR via Azure CLI
+        run: |
+          az webapp config set --resource-group claimease-rg --name claimease-rg --linux-fx-version "JAVA|17-java17"
+          az webapp deploy --resource-group claimease-rg --name claimease-rg --src-path Claim-Ease-Backend-0.0.1-SNAPSHOT.jar --type jar
