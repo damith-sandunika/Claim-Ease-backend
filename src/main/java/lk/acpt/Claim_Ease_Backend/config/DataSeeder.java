@@ -66,7 +66,52 @@ public class DataSeeder implements CommandLineRunner {
         seedDefaultDocumentLayouts();
         seedDefaultNotificationTemplates();
         seedDemoData(admin, rules);
+        seedMissingClaimAuditHistory();
         seedSampleNotificationLogs();
+    }
+
+    private void seedMissingClaimAuditHistory() {
+        claimRepository.findAll().stream()
+                .filter(c -> "CLM-2026-10001".equals(c.getClaimNumber()))
+                .findFirst()
+                .ifPresent(c1 -> {
+            List<AuditLog> existing = auditLogRepository.findByEntityTypeAndEntityIdOrderByCreatedAtDesc("CLAIM", c1.getId());
+            if (existing.size() <= 1) {
+                User customer = c1.getPolicyholder();
+                User assessorUser = c1.getAssignedAssessor() != null ? c1.getAssignedAssessor().getUser() : null;
+                User officer = c1.getAssignedOfficer();
+                User manager = userRepository.findByEmailIgnoreCase("manager@claimease.lk").orElse(officer);
+
+                auditLogRepository.saveAll(List.of(
+                        AuditLog.builder()
+                                .entityType("CLAIM").entityId(c1.getId()).action("CLAIM_CREATED")
+                                .performedBy(customer).performedByName(customer.getFullName()).performedRole(Role.POLICYHOLDER.name())
+                                .oldValue(null).newValue("REPORTED")
+                                .reason("Accident reported at " + c1.getLocationAddress()).build(),
+                        AuditLog.builder()
+                                .entityType("CLAIM").entityId(c1.getId()).action("ASSESSOR_ASSIGNED")
+                                .performedBy(officer).performedByName(officer != null ? officer.getFullName() : "System").performedRole(Role.CLAIMS_OFFICER.name())
+                                .oldValue("REPORTED").newValue("ASSESSOR_ASSIGNED")
+                                .reason("Dispatched nearest assessor: " + (assessorUser != null ? assessorUser.getFullName() : "Assigned")).build(),
+                        AuditLog.builder()
+                                .entityType("CLAIM").entityId(c1.getId()).action("ASSESSMENT_SUBMITTED")
+                                .performedBy(assessorUser).performedByName(assessorUser != null ? assessorUser.getFullName() : "Assessor").performedRole(Role.ASSESSOR.name())
+                                .oldValue("ASSESSOR_ASSIGNED").newValue("ASSESSMENT_SUBMITTED")
+                                .reason("Site inspection completed — Moderate damage, Est: Rs. 190,000.00").build(),
+                        AuditLog.builder()
+                                .entityType("CLAIM").entityId(c1.getId()).action("ESTIMATE_SELECTED")
+                                .performedBy(officer).performedByName(officer != null ? officer.getFullName() : "Officer").performedRole(Role.CLAIMS_OFFICER.name())
+                                .oldValue("ESTIMATES_SUBMITTED").newValue("PENDING_APPROVAL | Rs. 185,000.00")
+                                .reason("Selected lowest fair garage estimate").build(),
+                        AuditLog.builder()
+                                .entityType("CLAIM").entityId(c1.getId()).action("CLAIM_APPROVED")
+                                .performedBy(manager).performedByName(manager != null ? manager.getFullName() : "Manager").performedRole(Role.CLAIMS_MANAGER.name())
+                                .oldValue("PENDING_APPROVAL").newValue("APPROVED | Rs. 185,000.00")
+                                .reason("Approved payout within policy coverage limit").build()
+                ));
+                log.info("Enriched full lifecycle audit history for demo claim CLM-2026-10001");
+            }
+        });
     }
 
     private void seedDefaultDocumentLayouts() {
