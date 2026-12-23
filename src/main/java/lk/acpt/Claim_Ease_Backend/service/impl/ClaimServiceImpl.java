@@ -111,6 +111,17 @@ public class ClaimServiceImpl implements ClaimService {
                 .locationAddress(request.getLocationAddress().trim())
                 .description(request.getDescription().trim())
                 .policeReportNo(request.getPoliceReportNo())
+                .policeStation(request.getPoliceStation())
+                .accidentType(request.getAccidentType())
+                .weatherCondition(request.getWeatherCondition())
+                .driverName(request.getDriverName())
+                .driverLicenseNo(request.getDriverLicenseNo())
+                .driverPhone(request.getDriverPhone())
+                .vehicleDrivable(request.getVehicleDrivable())
+                .injuriesReported(request.getInjuriesReported())
+                .injuryDetails(request.getInjuryDetails())
+                .thirdPartyInvolved(request.getThirdPartyInvolved())
+                .thirdPartyDetails(request.getThirdPartyDetails())
                 .status(nearestAssessor.isPresent() ? ClaimStatus.ASSESSOR_ASSIGNED : ClaimStatus.REPORTED)
                 .policyCheckPassed(valid)
                 .policyCheckNotes(String.join(" ", checkNotes))
@@ -122,24 +133,28 @@ public class ClaimServiceImpl implements ClaimService {
         auditLogService.log("CLAIM", saved.getId(), "CLAIM_CREATED", policyholder, null,
                 saved.getStatus().name(), "Accident reported for " + policy.getVehicleRegNo());
 
-        notificationService.notifyUser(
-                policyholder, saved,
-                "Claim " + saved.getClaimNumber() + " Submitted",
-                "Your accident claim for " + policy.getVehicleRegNo() + " has been received. Current status: " + saved.getStatus() + ".",
-                NotificationType.STATUS_UPDATE, true
-        );
-
-        if (nearestAssessor.isPresent()) {
-            Assessor assessor = nearestAssessor.get();
-            auditLogService.log("CLAIM", saved.getId(), "ASSESSOR_AUTO_ASSIGNED", null, null,
-                    assessor.getUser().getFullName(), "Auto-assigned nearest available assessor");
-
+        try {
             notificationService.notifyUser(
-                    assessor.getUser(), saved,
-                    "New Accident Case Assigned: " + saved.getClaimNumber(),
-                    "You have been assigned to inspect " + policy.getVehicleRegNo() + " at " + saved.getLocationAddress() + ", " + saved.getDistrict() + ".",
-                    NotificationType.ASSIGNMENT, true
+                    policyholder, saved,
+                    "Claim " + saved.getClaimNumber() + " Submitted",
+                    "Your accident claim for " + policy.getVehicleRegNo() + " has been received. Current status: " + saved.getStatus() + ".",
+                    NotificationType.STATUS_UPDATE, true
             );
+
+            if (nearestAssessor.isPresent()) {
+                Assessor assessor = nearestAssessor.get();
+                auditLogService.log("CLAIM", saved.getId(), "ASSESSOR_AUTO_ASSIGNED", null, null,
+                        assessor.getUser().getFullName(), "Auto-assigned nearest available assessor");
+
+                notificationService.notifyUser(
+                        assessor.getUser(), saved,
+                        "New Accident Case Assigned: " + saved.getClaimNumber(),
+                        "You have been assigned to inspect " + policy.getVehicleRegNo() + " at " + saved.getLocationAddress() + ", " + saved.getDistrict() + ".",
+                        NotificationType.ASSIGNMENT, true
+                );
+            }
+        } catch (Exception ignored) {
+            // Never fail claim creation if external notification/template dispatch encounters a transient issue
         }
 
         return buildDetailResponse(saved);
@@ -195,6 +210,24 @@ public class ClaimServiceImpl implements ClaimService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         enforceClaimAccess(claim, uploader);
+
+        // Strict file size (max 10 MB) and format validation
+        long maxBytes = 10L * 1024 * 1024;
+        if (file == null || file.isEmpty()) {
+            throw new BadRequestException("Please select a valid file to upload");
+        }
+        if (file.getSize() > maxBytes) {
+            throw new BadRequestException("File exceeds maximum allowed size of 10 MB");
+        }
+        if (category == DocumentCategory.ACCIDENT_PHOTO || category == DocumentCategory.ASSESSOR_PHOTO) {
+            String ct = file.getContentType() != null ? file.getContentType().toLowerCase() : "";
+            String fname = file.getOriginalFilename() != null ? file.getOriginalFilename().toLowerCase() : "";
+            boolean validMime = ct.equals("image/jpeg") || ct.equals("image/jpg") || ct.equals("image/png") || ct.equals("image/webp");
+            boolean validExt = fname.endsWith(".jpg") || fname.endsWith(".jpeg") || fname.endsWith(".png") || fname.endsWith(".webp");
+            if (!validMime || !validExt) {
+                throw new BadRequestException("Only JPG, JPEG, PNG, and WEBP images are allowed");
+            }
+        }
 
         Map<String, String> uploaded = cloudinaryService.uploadFile(
                 file, "claims/" + claim.getClaimNumber() + "/" + category.name().toLowerCase()

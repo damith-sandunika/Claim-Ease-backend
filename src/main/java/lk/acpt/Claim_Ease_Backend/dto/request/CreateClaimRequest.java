@@ -2,7 +2,6 @@ package lk.acpt.Claim_Ease_Backend.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.PastOrPresent;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -13,7 +12,6 @@ public class CreateClaimRequest {
     private Long policyId;
 
     @NotNull(message = "Accident date & time is required")
-    @PastOrPresent(message = "Accident date cannot be in the future")
     private LocalDateTime accidentDate;
 
     private Double accidentLat;
@@ -29,4 +27,15 @@ public class CreateClaimRequest {
     private String description;
 
     private String policeReportNo;
+    private String policeStation;
+    private String accidentType;
+    private String weatherCondition;
+    private String driverName;
+    private String driverLicenseNo;
+    private String driverPhone;
+    private Boolean vehicleDrivable;
+    private Boolean injuriesReported;
+    private String injuryDetails;
+    private Boolean thirdPartyInvolved;
+    private String thirdPartyDetails;
 }

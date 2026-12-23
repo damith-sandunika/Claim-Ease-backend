@@ -54,6 +54,39 @@ public class Claim {
     @Column(name = "police_report_no", length = 80)
     private String policeReportNo;
 
+    @Column(name = "police_station", length = 100)
+    private String policeStation;
+
+    @Column(name = "accident_type", length = 60)
+    private String accidentType;
+
+    @Column(name = "weather_condition", length = 50)
+    private String weatherCondition;
+
+    @Column(name = "driver_name", length = 120)
+    private String driverName;
+
+    @Column(name = "driver_license_no", length = 50)
+    private String driverLicenseNo;
+
+    @Column(name = "driver_phone", length = 25)
+    private String driverPhone;
+
+    @Column(name = "vehicle_drivable")
+    private Boolean vehicleDrivable;
+
+    @Column(name = "injuries_reported")
+    private Boolean injuriesReported;
+
+    @Column(name = "injury_details", columnDefinition = "TEXT")
+    private String injuryDetails;
+
+    @Column(name = "third_party_involved")
+    private Boolean thirdPartyInvolved;
+
+    @Column(name = "third_party_details", columnDefinition = "TEXT")
+    private String thirdPartyDetails;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     @Builder.Default
