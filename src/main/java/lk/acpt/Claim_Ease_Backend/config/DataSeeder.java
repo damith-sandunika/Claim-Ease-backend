@@ -59,6 +59,9 @@ public class DataSeeder implements CommandLineRunner {
     @Value("${app.seed.enabled:true}")
     private boolean seedEnabled;
 
+    @Value("${app.seed.demo-data:false}")
+    private boolean seedDemoDataEnabled;
+
     @Override
     @Transactional
     public void run(String... args) {
@@ -72,10 +75,14 @@ public class DataSeeder implements CommandLineRunner {
         seedDefaultSystemSettings();
         seedDefaultDocumentLayouts();
         seedDefaultNotificationTemplates();
-        seedDemoData(admin, rules);
-        normalizeLegacyReferenceNumbers();
-        seedMissingClaimAuditHistory();
-        seedSampleNotificationLogs();
+        if (seedDemoDataEnabled) {
+            seedDemoData(admin, rules);
+            normalizeLegacyReferenceNumbers();
+            seedMissingClaimAuditHistory();
+            seedSampleNotificationLogs();
+        } else {
+            log.info("Clean production seed active — demo data skipped (Admin & system defaults only)");
+        }
     }
 
     private void normalizeLegacyReferenceNumbers() {
