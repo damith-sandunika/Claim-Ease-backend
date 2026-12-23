@@ -10,7 +10,17 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "claims")
+@Table(
+    name = "claims",
+    indexes = {
+        @Index(name = "idx_claims_status_created", columnList = "status, created_at"),
+        @Index(name = "idx_claims_policy_created", columnList = "policy_id, created_at"),
+        @Index(name = "idx_claims_holder_created", columnList = "policyholder_id, created_at"),
+        @Index(name = "idx_claims_assessor_status", columnList = "assigned_assessor_id, status"),
+        @Index(name = "idx_claims_district_status", columnList = "district, status"),
+        @Index(name = "idx_claims_suspicious", columnList = "suspicious_status")
+    }
+)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -21,6 +31,9 @@ public class Claim {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Version
+    private Long version;
 
     @Column(name = "claim_number", nullable = false, unique = true, length = 50)
     private String claimNumber;

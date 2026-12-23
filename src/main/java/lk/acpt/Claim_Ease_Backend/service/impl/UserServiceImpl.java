@@ -18,6 +18,7 @@ import lk.acpt.Claim_Ease_Backend.mapper.PolicyMapper;
 import lk.acpt.Claim_Ease_Backend.mapper.UserMapper;
 import lk.acpt.Claim_Ease_Backend.repository.*;
 import lk.acpt.Claim_Ease_Backend.service.AuditLogService;
+import lk.acpt.Claim_Ease_Backend.service.SequenceGeneratorService;
 import lk.acpt.Claim_Ease_Backend.service.UserService;
 import lk.acpt.Claim_Ease_Backend.util.ClaimNumberGenerator;
 import lombok.RequiredArgsConstructor;
@@ -47,6 +48,7 @@ public class UserServiceImpl implements UserService {
     private final PolicyMapper policyMapper;
     private final ClaimMapper claimMapper;
     private final AuditLogService auditLogService;
+    private final SequenceGeneratorService sequenceGeneratorService;
 
     @Override
     @Transactional(readOnly = true)
@@ -152,8 +154,7 @@ public class UserServiceImpl implements UserService {
         if (request.getEmployeeCode() != null && !request.getEmployeeCode().isBlank()) {
             user.setEmployeeCode(request.getEmployeeCode().trim().toUpperCase());
         } else if (user.getEmployeeCode() == null && STAFF_ROLES.contains(request.getRole())) {
-            user.setEmployeeCode(ClaimNumberGenerator.nextCode("EMP-",
-                    userRepository.findAll().stream().map(User::getEmployeeCode).toList()));
+            user.setEmployeeCode(sequenceGeneratorService.nextCode("EMP-", () -> userRepository.count()));
         }
         user.setDepartment(request.getDepartment() != null && !request.getDepartment().isBlank()
                 ? request.getDepartment().trim() : null);
@@ -272,8 +273,7 @@ public class UserServiceImpl implements UserService {
         if (STAFF_ROLES.contains(request.getRole())) {
             empCode = (request.getEmployeeCode() != null && !request.getEmployeeCode().isBlank())
                     ? request.getEmployeeCode().trim().toUpperCase()
-                    : ClaimNumberGenerator.nextCode("EMP-",
-                            userRepository.findAll().stream().map(User::getEmployeeCode).toList());
+                    : sequenceGeneratorService.nextCode("EMP-", () -> userRepository.count());
         }
 
         User user = User.builder()

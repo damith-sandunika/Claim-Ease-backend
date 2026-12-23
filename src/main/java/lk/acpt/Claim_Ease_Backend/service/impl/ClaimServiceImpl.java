@@ -18,8 +18,9 @@ import lk.acpt.Claim_Ease_Backend.exception.ResourceNotFoundException;
 import lk.acpt.Claim_Ease_Backend.mapper.*;
 import lk.acpt.Claim_Ease_Backend.repository.*;
 import lk.acpt.Claim_Ease_Backend.service.*;
-import lk.acpt.Claim_Ease_Backend.util.ClaimNumberGenerator;
+import lk.acpt.Claim_Ease_Backend.util.ClaimStateMachine;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -30,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ClaimServiceImpl implements ClaimService {
@@ -51,6 +53,7 @@ public class ClaimServiceImpl implements ClaimService {
     private final AuditLogService auditLogService;
     private final NotificationService notificationService;
     private final SystemSettingService settingService;
+    private final SequenceGeneratorService sequenceGeneratorService;
 
     private final ClaimMapper claimMapper;
     private final PolicyMapper policyMapper;
@@ -95,10 +98,7 @@ public class ClaimServiceImpl implements ClaimService {
                 request.getAccidentLat(), request.getAccidentLng(), request.getDistrict()
         );
 
-        String nextClaimNumber = ClaimNumberGenerator.nextCode(
-                "CLM-",
-                claimRepository.findAll().stream().map(Claim::getClaimNumber).toList()
-        );
+        String nextClaimNumber = sequenceGeneratorService.nextCode("CLM-", () -> claimRepository.count());
 
         Claim claim = Claim.builder()
                 .claimNumber(nextClaimNumber)
@@ -153,8 +153,8 @@ public class ClaimServiceImpl implements ClaimService {
                         NotificationType.ASSIGNMENT, true
                 );
             }
-        } catch (Exception ignored) {
-            // Never fail claim creation if external notification/template dispatch encounters a transient issue
+        } catch (Exception ex) {
+            log.error("Notification dispatch failed for newly created claim {}", saved.getClaimNumber(), ex);
         }
 
         return buildDetailResponse(saved);
@@ -362,6 +362,7 @@ public class ClaimServiceImpl implements ClaimService {
                 .orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
 
         ClaimStatus target = request.getStatus();
+        ClaimStateMachine.assertTransitionAllowed(claim.getStatus(), target);
         if (target == ClaimStatus.REJECTED && (request.getReason() == null || request.getReason().isBlank())) {
             throw new BadRequestException("A clear rejection reason is required so the policyholder can view it");
         }

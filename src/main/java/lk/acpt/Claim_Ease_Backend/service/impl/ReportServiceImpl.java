@@ -130,7 +130,7 @@ public class ReportServiceImpl implements ReportService {
     }
 
     private List<Claim> filterClaims(LocalDate fromDate, LocalDate toDate, String district, String vehicleType) {
-        return claimRepository.findAllByOrderByCreatedAtDesc().stream()
+        return claimRepository.findAllWithPolicyOrderByCreatedAtDesc().stream()
                 .filter(c -> {
                     LocalDate created = c.getCreatedAt().atZone(COLOMBO).toLocalDate();
                     if (fromDate != null && created.isBefore(fromDate)) return false;

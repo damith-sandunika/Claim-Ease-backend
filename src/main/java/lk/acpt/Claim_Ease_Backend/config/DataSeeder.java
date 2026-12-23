@@ -56,9 +56,16 @@ public class DataSeeder implements CommandLineRunner {
     @Value("${app.seed.admin.phone:+94770000000}")
     private String adminPhone;
 
+    @Value("${app.seed.enabled:true}")
+    private boolean seedEnabled;
+
     @Override
     @Transactional
     public void run(String... args) {
+        if (!seedEnabled) {
+            log.info("DataSeeder disabled (app.seed.enabled=false)");
+            return;
+        }
         User admin = seedAdminUser();
         List<ApprovalRule> rules = seedDefaultApprovalRules();
         seedDefaultMasterTypes();

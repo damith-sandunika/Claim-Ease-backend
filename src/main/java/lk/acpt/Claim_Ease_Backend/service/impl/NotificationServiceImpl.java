@@ -6,15 +6,15 @@ import lk.acpt.Claim_Ease_Backend.entity.Notification;
 import lk.acpt.Claim_Ease_Backend.entity.NotificationTemplate;
 import lk.acpt.Claim_Ease_Backend.entity.User;
 import lk.acpt.Claim_Ease_Backend.entity.enums.NotificationType;
+import lk.acpt.Claim_Ease_Backend.event.ExternalNotificationEvent;
 import lk.acpt.Claim_Ease_Backend.exception.ForbiddenException;
 import lk.acpt.Claim_Ease_Backend.exception.ResourceNotFoundException;
 import lk.acpt.Claim_Ease_Backend.repository.NotificationRepository;
 import lk.acpt.Claim_Ease_Backend.repository.NotificationTemplateRepository;
-import lk.acpt.Claim_Ease_Backend.service.EmailService;
 import lk.acpt.Claim_Ease_Backend.service.NotificationService;
 import lk.acpt.Claim_Ease_Backend.service.NotificationTemplateService;
-import lk.acpt.Claim_Ease_Backend.service.SmsGoService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,8 +30,7 @@ public class NotificationServiceImpl implements NotificationService {
     private final NotificationRepository notificationRepository;
     private final NotificationTemplateRepository templateRepository;
     private final NotificationTemplateService templateService;
-    private final EmailService emailService;
-    private final SmsGoService smsGoService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional
@@ -55,18 +54,31 @@ public class NotificationServiceImpl implements NotificationService {
             Map<String, String> vars = buildVars(recipient, claim, message);
             if (tplOpt.isPresent()) {
                 NotificationTemplate tpl = tplOpt.get();
-                if (Boolean.TRUE.equals(tpl.getEmailEnabled())) {
-                    String subj = templateService.render(tpl.getEmailSubject(), vars);
-                    String body = templateService.render(tpl.getEmailBody(), vars);
-                    emailService.sendEmailAsync(recipient, claim, eventCode, subj, body);
-                }
-                if (Boolean.TRUE.equals(tpl.getSmsEnabled())) {
-                    String sms = templateService.render(tpl.getSmsBody(), vars);
-                    smsGoService.sendSmsAsync(recipient, claim, eventCode, sms);
+                boolean sendEmail = Boolean.TRUE.equals(tpl.getEmailEnabled());
+                boolean sendSms = Boolean.TRUE.equals(tpl.getSmsEnabled());
+                if (sendEmail || sendSms) {
+                    eventPublisher.publishEvent(ExternalNotificationEvent.builder()
+                            .recipient(recipient)
+                            .claim(claim)
+                            .eventCode(eventCode)
+                            .sendEmail(sendEmail)
+                            .emailSubject(sendEmail ? templateService.render(tpl.getEmailSubject(), vars) : null)
+                            .emailBody(sendEmail ? templateService.render(tpl.getEmailBody(), vars) : null)
+                            .sendSms(sendSms)
+                            .smsBody(sendSms ? templateService.render(tpl.getSmsBody(), vars) : null)
+                            .build());
                 }
             } else {
-                emailService.sendEmailAsync(recipient, claim, eventCode, title, message);
-                smsGoService.sendSmsAsync(recipient, claim, eventCode, title + " - " + message);
+                eventPublisher.publishEvent(ExternalNotificationEvent.builder()
+                        .recipient(recipient)
+                        .claim(claim)
+                        .eventCode(eventCode)
+                        .sendEmail(true)
+                        .emailSubject(title)
+                        .emailBody(message)
+                        .sendSms(true)
+                        .smsBody(title + " - " + message)
+                        .build());
             }
         }
     }

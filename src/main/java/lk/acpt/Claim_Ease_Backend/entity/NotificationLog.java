@@ -8,7 +8,12 @@ import lombok.*;
 import java.time.Instant;
 
 @Entity
-@Table(name = "notification_logs")
+@Table(
+    name = "notification_logs",
+    indexes = {
+        @Index(name = "idx_notif_logs_channel_created", columnList = "channel, created_at")
+    }
+)
 @Getter
 @Setter
 @NoArgsConstructor

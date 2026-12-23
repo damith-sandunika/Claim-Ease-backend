@@ -9,7 +9,14 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "policies")
+@Table(
+    name = "policies",
+    indexes = {
+        @Index(name = "idx_policies_holder", columnList = "policyholder_id"),
+        @Index(name = "idx_policies_status_end", columnList = "status, end_date"),
+        @Index(name = "idx_policies_vehicle_reg", columnList = "vehicle_reg_no")
+    }
+)
 @Getter
 @Setter
 @NoArgsConstructor

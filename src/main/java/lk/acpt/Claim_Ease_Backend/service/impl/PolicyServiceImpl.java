@@ -16,6 +16,7 @@ import lk.acpt.Claim_Ease_Backend.repository.PolicyRepository;
 import lk.acpt.Claim_Ease_Backend.repository.UserRepository;
 import lk.acpt.Claim_Ease_Backend.service.AuditLogService;
 import lk.acpt.Claim_Ease_Backend.service.PolicyService;
+import lk.acpt.Claim_Ease_Backend.service.SequenceGeneratorService;
 import lk.acpt.Claim_Ease_Backend.util.ClaimNumberGenerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,14 +33,14 @@ public class PolicyServiceImpl implements PolicyService {
     private final UserRepository userRepository;
     private final PolicyMapper policyMapper;
     private final AuditLogService auditLogService;
+    private final SequenceGeneratorService sequenceGeneratorService;
 
     @Override
     @Transactional
     public PolicyResponse createPolicy(PolicyRequest request, Long actorId) {
         String policyNumber = (request.getPolicyNumber() != null && !request.getPolicyNumber().isBlank())
                 ? request.getPolicyNumber().trim().toUpperCase()
-                : ClaimNumberGenerator.nextCode("POL-", policyRepository.findAll().stream()
-                        .map(Policy::getPolicyNumber).toList());
+                : sequenceGeneratorService.nextCode("POL-", () -> policyRepository.count());
 
         if (policyRepository.existsByPolicyNumberIgnoreCase(policyNumber)) {
             throw new DuplicateResourceException("Policy number already exists");

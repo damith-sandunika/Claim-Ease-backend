@@ -6,7 +6,14 @@ import lombok.*;
 import java.time.Instant;
 
 @Entity
-@Table(name = "audit_logs")
+@Table(
+    name = "audit_logs",
+    indexes = {
+        @Index(name = "idx_audit_entity_created", columnList = "entity_type, entity_id, created_at"),
+        @Index(name = "idx_audit_actor_created", columnList = "performed_by, created_at"),
+        @Index(name = "idx_audit_created", columnList = "created_at")
+    }
+)
 @Getter
 @Setter
 @NoArgsConstructor
