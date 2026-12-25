@@ -11,6 +11,7 @@ import lk.acpt.Claim_Ease_Backend.exception.ForbiddenException;
 import lk.acpt.Claim_Ease_Backend.exception.ResourceNotFoundException;
 import lk.acpt.Claim_Ease_Backend.repository.NotificationRepository;
 import lk.acpt.Claim_Ease_Backend.repository.NotificationTemplateRepository;
+import lk.acpt.Claim_Ease_Backend.repository.UserRepository;
 import lk.acpt.Claim_Ease_Backend.service.NotificationService;
 import lk.acpt.Claim_Ease_Backend.service.NotificationTemplateService;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,8 @@ public class NotificationServiceImpl implements NotificationService {
     private final NotificationRepository notificationRepository;
     private final NotificationTemplateRepository templateRepository;
     private final NotificationTemplateService templateService;
+    private final UserRepository userRepository;
+    private final ExpoPushService expoPushService;
     private final ApplicationEventPublisher eventPublisher;
 
     @Override
@@ -52,6 +55,15 @@ public class NotificationServiceImpl implements NotificationService {
                 .emailSent(sendExternal)
                 .build();
         notificationRepository.save(notification);
+
+        if (recipient.getExpoPushToken() != null && !recipient.getExpoPushToken().isBlank()) {
+            expoPushService.sendPushAsync(
+                    recipient.getExpoPushToken(),
+                    title,
+                    message,
+                    claim != null ? claim.getId() : null
+            );
+        }
 
         if (sendExternal) {
             String eventCode = (explicitEventCode != null && !explicitEventCode.isBlank())
@@ -173,5 +185,14 @@ public class NotificationServiceImpl implements NotificationService {
         List<Notification> list = notificationRepository.findByUserIdOrderByCreatedAtDesc(userId);
         list.forEach(n -> n.setIsRead(true));
         notificationRepository.saveAll(list);
+    }
+
+    @Override
+    @Transactional
+    public void registerPushToken(Long userId, String token) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        user.setExpoPushToken(token != null && !token.isBlank() ? token.trim() : null);
+        userRepository.save(user);
     }
 }

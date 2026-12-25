@@ -47,4 +47,13 @@ public class NotificationController {
         notificationService.markAllAsRead(user.getId());
         return ResponseEntity.ok(ApiResponse.ok("All notifications marked as read", null));
     }
+
+    @PostMapping("/push-token")
+    public ResponseEntity<ApiResponse<Void>> registerPushToken(
+            @AuthenticationPrincipal CustomUserDetails user,
+            @RequestBody Map<String, String> body
+    ) {
+        notificationService.registerPushToken(user.getId(), body != null ? body.get("token") : null);
+        return ResponseEntity.ok(ApiResponse.ok("Push token registered", null));
+    }
 }

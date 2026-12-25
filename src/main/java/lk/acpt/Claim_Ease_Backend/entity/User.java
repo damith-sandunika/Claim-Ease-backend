@@ -65,6 +65,9 @@ public class User {
     @Column(name = "staff_notes", columnDefinition = "TEXT")
     private String staffNotes;
 
+    @Column(name = "expo_push_token", length = 255)
+    private String expoPushToken;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private Role role;
