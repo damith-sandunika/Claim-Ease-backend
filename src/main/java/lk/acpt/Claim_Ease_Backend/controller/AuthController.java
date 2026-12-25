@@ -2,8 +2,10 @@ package lk.acpt.Claim_Ease_Backend.controller;
 
 import jakarta.validation.Valid;
 import lk.acpt.Claim_Ease_Backend.dto.common.ApiResponse;
+import lk.acpt.Claim_Ease_Backend.dto.request.ForgotPasswordRequest;
 import lk.acpt.Claim_Ease_Backend.dto.request.LoginRequest;
 import lk.acpt.Claim_Ease_Backend.dto.request.RegisterRequest;
+import lk.acpt.Claim_Ease_Backend.dto.request.ResetPasswordRequest;
 import lk.acpt.Claim_Ease_Backend.dto.response.AuthResponse;
 import lk.acpt.Claim_Ease_Backend.dto.response.UserResponse;
 import lk.acpt.Claim_Ease_Backend.security.CustomUserDetails;
@@ -35,5 +37,17 @@ public class AuthController {
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<UserResponse>> me(@AuthenticationPrincipal CustomUserDetails user) {
         return ResponseEntity.ok(ApiResponse.ok(authService.getCurrentUser(user.getId())));
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<ApiResponse<String>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        String msg = authService.requestPasswordReset(request);
+        return ResponseEntity.ok(ApiResponse.ok(msg, msg));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<ApiResponse<Void>> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPassword(request);
+        return ResponseEntity.ok(ApiResponse.ok("Password reset successfully. You can now sign in.", null));
     }
 }
