@@ -1,6 +1,7 @@
 package lk.acpt.Claim_Ease_Backend.service.impl;
 
 import lk.acpt.Claim_Ease_Backend.dto.request.ForgotPasswordRequest;
+import lk.acpt.Claim_Ease_Backend.dto.request.GoogleLoginRequest;
 import lk.acpt.Claim_Ease_Backend.dto.request.LoginRequest;
 import lk.acpt.Claim_Ease_Backend.dto.request.RegisterRequest;
 import lk.acpt.Claim_Ease_Backend.dto.request.ResetPasswordRequest;
@@ -31,11 +32,21 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
@@ -107,6 +118,88 @@ public class AuthServiceImpl implements AuthService {
                 .token(token)
                 .user(userMapper.toResponse(user))
                 .build();
+    }
+
+    @Override
+    @Transactional
+    public AuthResponse googleLogin(GoogleLoginRequest request) {
+        if ((request.getIdToken() == null || request.getIdToken().isBlank())
+                && (request.getAccessToken() == null || request.getAccessToken().isBlank())) {
+            throw new BadRequestException("Google token is required");
+        }
+
+        String jsonBody;
+        try {
+            HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+            HttpRequest httpReq;
+            if (request.getIdToken() != null && !request.getIdToken().isBlank()) {
+                String encoded = URLEncoder.encode(request.getIdToken().trim(), StandardCharsets.UTF_8);
+                httpReq = HttpRequest.newBuilder()
+                        .uri(URI.create("https://oauth2.googleapis.com/tokeninfo?id_token=" + encoded))
+                        .timeout(Duration.ofSeconds(10))
+                        .GET()
+                        .build();
+            } else {
+                httpReq = HttpRequest.newBuilder()
+                        .uri(URI.create("https://www.googleapis.com/oauth2/v3/userinfo"))
+                        .timeout(Duration.ofSeconds(10))
+                        .header("Authorization", "Bearer " + request.getAccessToken().trim())
+                        .GET()
+                        .build();
+            }
+            HttpResponse<String> resp = client.send(httpReq, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
+                throw new BadRequestException("Google token verification failed. Please try signing in again.");
+            }
+            jsonBody = resp.body();
+        } catch (BadRequestException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new BadRequestException("Unable to verify Google account: " + ex.getMessage());
+        }
+
+        String email = extractJsonString(jsonBody, "email");
+        String name = extractJsonString(jsonBody, "name");
+        if (email == null || email.isBlank()) {
+            throw new BadRequestException("Google account did not return an email address");
+        }
+
+        final String normalizedEmail = email.trim().toLowerCase();
+        final String displayName = (name != null && !name.isBlank()) ? name.trim() : normalizedEmail.split("@")[0];
+
+        User user = userRepository.findByEmailIgnoreCase(normalizedEmail).orElseGet(() -> {
+            User created = User.builder()
+                    .fullName(displayName)
+                    .email(normalizedEmail)
+                    .passwordHash(passwordEncoder.encode(UUID.randomUUID().toString()))
+                    .phone("")
+                    .nicNumber("G-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase())
+                    .role(Role.POLICYHOLDER)
+                    .isActive(true)
+                    .build();
+            User savedNew = userRepository.save(created);
+            auditLogService.log("USER", savedNew.getId(), "GOOGLE_USER_CREATED", savedNew, null,
+                    savedNew.getEmail(), "Registered via Google Sign-In");
+            return savedNew;
+        });
+
+        if (!Boolean.TRUE.equals(user.getIsActive())) {
+            throw new BadRequestException("Your account is deactivated. Please contact ClaimEase support.");
+        }
+
+        CustomUserDetails details = new CustomUserDetails(user);
+        String jwt = jwtUtil.generateToken(details);
+        return AuthResponse.builder()
+                .token(jwt)
+                .user(userMapper.toResponse(user))
+                .build();
+    }
+
+    private String extractJsonString(String json, String key) {
+        if (json == null) return null;
+        Pattern p = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*:\\s*\"([^\"]+)\"");
+        Matcher m = p.matcher(json);
+        return m.find() ? m.group(1) : null;
     }
 
     @Override
