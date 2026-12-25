@@ -3,6 +3,7 @@ package lk.acpt.Claim_Ease_Backend.controller;
 import jakarta.validation.Valid;
 import lk.acpt.Claim_Ease_Backend.dto.common.ApiResponse;
 import lk.acpt.Claim_Ease_Backend.dto.request.ForgotPasswordRequest;
+import lk.acpt.Claim_Ease_Backend.dto.request.GoogleLoginRequest;
 import lk.acpt.Claim_Ease_Backend.dto.request.LoginRequest;
 import lk.acpt.Claim_Ease_Backend.dto.request.RegisterRequest;
 import lk.acpt.Claim_Ease_Backend.dto.request.ResetPasswordRequest;
@@ -32,6 +33,11 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(ApiResponse.ok("Login successful", authService.login(request)));
+    }
+
+    @PostMapping("/google")
+    public ResponseEntity<ApiResponse<AuthResponse>> googleLogin(@RequestBody GoogleLoginRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok("Google sign-in successful", authService.googleLogin(request)));
     }
 
     @GetMapping("/me")
