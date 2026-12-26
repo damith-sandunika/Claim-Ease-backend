@@ -95,7 +95,7 @@ public class PagedQueryController {
     }
 
     @GetMapping("/notification-logs/paged")
-    @PreAuthorize("hasAnyRole('CLAIMS_MANAGER','ADMIN')")
+    @PreAuthorize("hasAnyRole('CLAIMS_OFFICER','CLAIMS_MANAGER','ADMIN')")
     @Transactional(readOnly = true)
     public ResponseEntity<ApiResponse<PagedResponse<NotificationLogResponse>>> getPagedNotificationLogs(
             @RequestParam(defaultValue = "0") int page,
