@@ -58,7 +58,8 @@ public class UserAvatarController {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         User actor = userRepository.findById(actorId).orElse(target);
 
-        String url = cloudinaryService.uploadFile(file, "claimease/avatars/user-" + target.getId()).get("url");
+        var uploaded = cloudinaryService.uploadFile(file, "avatars/user-" + target.getId());
+        String url = uploaded.getOrDefault("secureUrl", uploaded.get("url"));
         target.setProfileImageUrl(url);
         User saved = userRepository.save(target);
 

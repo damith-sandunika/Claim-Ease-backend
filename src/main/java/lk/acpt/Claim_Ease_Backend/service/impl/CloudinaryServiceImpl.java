@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -67,9 +68,11 @@ public class CloudinaryServiceImpl implements CloudinaryService {
                             "resource_type", "auto"
                     )
             );
+            String secureUrl = String.valueOf(result.get("secure_url"));
             return Map.of(
                     "publicId", String.valueOf(result.get("public_id")),
-                    "secureUrl", String.valueOf(result.get("secure_url"))
+                    "secureUrl", secureUrl,
+                    "url", secureUrl
             );
         } catch (IOException ex) {
             throw new FileUploadException("Failed to upload file to Cloudinary", ex);
@@ -92,16 +95,33 @@ public class CloudinaryServiceImpl implements CloudinaryService {
             Files.copy(file.getInputStream(), targetFile, StandardCopyOption.REPLACE_EXISTING);
 
             String relativePath = safeFolder + "/" + uniqueName;
-            String baseUrl = appBaseUrl.endsWith("/") ? appBaseUrl.substring(0, appBaseUrl.length() - 1) : appBaseUrl;
+            String baseUrl = resolveBackendOrigin();
             String publicUrl = baseUrl + "/uploads/" + relativePath;
 
-            log.info("Saved uploaded file locally: {}", targetFile);
+            log.info("Saved uploaded file locally: {} -> {}", targetFile, publicUrl);
             return Map.of(
                     "publicId", "local/" + relativePath,
-                    "secureUrl", publicUrl
+                    "secureUrl", publicUrl,
+                    "url", publicUrl
             );
         } catch (IOException ex) {
             throw new FileUploadException("Failed to save uploaded file locally", ex);
         }
+    }
+
+    private String resolveBackendOrigin() {
+        try {
+            String origin = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
+            if (origin != null && !origin.isBlank()) {
+                // Azure App Service terminates TLS at the gateway and forwards http internally
+                if (origin.startsWith("http://") && origin.contains("azurewebsites.net")) {
+                    origin = "https://" + origin.substring("http://".length());
+                }
+                return origin.endsWith("/") ? origin.substring(0, origin.length() - 1) : origin;
+            }
+        } catch (Exception ignored) {
+            // fallback outside request context
+        }
+        return appBaseUrl.endsWith("/") ? appBaseUrl.substring(0, appBaseUrl.length() - 1) : appBaseUrl;
     }
 }
