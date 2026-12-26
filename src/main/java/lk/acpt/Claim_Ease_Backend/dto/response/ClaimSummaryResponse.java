@@ -18,6 +18,7 @@ public class ClaimSummaryResponse {
     private String policyNumber;
     private String vehicleRegNo;
     private String vehicleType;
+    private String vehicleImageUrl;
     private String coverType;
     private BigDecimal coverAmount;
     private Long policyholderId;

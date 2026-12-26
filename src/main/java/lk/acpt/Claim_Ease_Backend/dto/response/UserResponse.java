@@ -25,6 +25,7 @@ public class UserResponse {
     private String emergencyContactName;
     private String emergencyContactPhone;
     private String staffNotes;
+    private String profileImageUrl;
     private Role role;
     private Boolean isActive;
     private Instant createdAt;

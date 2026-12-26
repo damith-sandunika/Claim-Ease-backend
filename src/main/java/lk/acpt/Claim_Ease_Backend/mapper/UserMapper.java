@@ -25,6 +25,7 @@ public class UserMapper {
                 .emergencyContactName(user.getEmergencyContactName())
                 .emergencyContactPhone(user.getEmergencyContactPhone())
                 .staffNotes(user.getStaffNotes())
+                .profileImageUrl(user.getProfileImageUrl())
                 .role(user.getRole())
                 .isActive(user.getIsActive())
                 .createdAt(user.getCreatedAt())

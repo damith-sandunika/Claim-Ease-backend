@@ -36,6 +36,7 @@ public class PolicyResponse {
     private Integer noClaimBonusPercent;
     private String specialConditions;
     private java.util.List<String> vehiclePhotoUrls;
+    private java.util.Map<String, String> baselinePhotosByAngle;
     private LocalDate startDate;
     private LocalDate endDate;
     private PolicyStatus status;

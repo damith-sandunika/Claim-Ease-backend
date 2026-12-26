@@ -151,6 +151,7 @@ public class NotificationServiceImpl implements NotificationService {
                         .id(n.getId())
                         .claimId(n.getClaim() != null ? n.getClaim().getId() : null)
                         .claimNumber(n.getClaim() != null ? n.getClaim().getClaimNumber() : null)
+                        .vehicleImageUrl(resolveClaimImage(n.getClaim()))
                         .title(n.getTitle())
                         .message(n.getMessage())
                         .type(n.getType())
@@ -159,6 +160,18 @@ public class NotificationServiceImpl implements NotificationService {
                         .createdAt(n.getCreatedAt())
                         .build())
                 .toList();
+    }
+
+    private String resolveClaimImage(Claim claim) {
+        if (claim == null || claim.getPolicy() == null) return null;
+        String raw = claim.getPolicy().getVehiclePhotoUrls();
+        if (raw == null || raw.isBlank()) return null;
+        for (String line : raw.split("\\r?\\n")) {
+            String t = line.trim();
+            if (t.isBlank()) continue;
+            return t.contains("|") ? t.substring(t.indexOf('|') + 1).trim() : t;
+        }
+        return null;
     }
 
     @Override

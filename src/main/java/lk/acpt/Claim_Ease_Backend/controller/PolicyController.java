@@ -85,10 +85,11 @@ public class PolicyController {
     public ResponseEntity<ApiResponse<PolicyResponse>> uploadVehiclePhoto(
             @PathVariable Long id,
             @RequestParam("file") org.springframework.web.multipart.MultipartFile file,
+            @RequestParam(value = "angle", required = false) String angle,
             @AuthenticationPrincipal CustomUserDetails actor
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok("Baseline vehicle photo uploaded", policyService.uploadVehiclePhoto(id, file, actor.getId())));
+                .body(ApiResponse.ok("Baseline vehicle photo uploaded", policyService.uploadVehiclePhoto(id, file, angle, actor.getId())));
     }
 
     @DeleteMapping("/{id}/photos")

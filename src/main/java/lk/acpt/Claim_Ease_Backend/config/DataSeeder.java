@@ -42,6 +42,7 @@ public class DataSeeder implements CommandLineRunner {
     private final SystemSettingRepository systemSettingRepository;
     private final DocumentLayoutRepository documentLayoutRepository;
     private final AuditLogRepository auditLogRepository;
+    private final RepairCostBenchmarkRepository repairCostBenchmarkRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Value("${app.seed.admin.email:admin@claimease.lk}")
@@ -75,6 +76,7 @@ public class DataSeeder implements CommandLineRunner {
         seedDefaultSystemSettings();
         seedDefaultDocumentLayouts();
         seedDefaultNotificationTemplates();
+        seedSriLankaRepairBenchmarks();
         if (seedDemoDataEnabled) {
             seedDemoData(admin, rules);
             normalizeLegacyReferenceNumbers();
@@ -860,6 +862,68 @@ public class DataSeeder implements CommandLineRunner {
                 .quantity(qty)
                 .unitPrice(price)
                 .lineTotal(price.multiply(BigDecimal.valueOf(qty)))
+                .build();
+    }
+
+    /**
+     * Seeds realistic Sri Lankan 2026 Motor Vehicle Repair Cost Benchmarks (LKR)
+     * across Car, SUV, Van, Motorcycle, Three-Wheeler, and Commercial vehicles
+     * so AI damage assessment & quote audits have accurate regional cost grounding from Day 1.
+     */
+    private void seedSriLankaRepairBenchmarks() {
+        if (repairCostBenchmarkRepository.count() > 0) {
+            return;
+        }
+        List<RepairCostBenchmark> benchmarks = List.of(
+                // CAR (Toyota Axio / Premio / Aqua / Honda Fit / Suzuki WagonR)
+                bench("CAR", "FRONT_BUMPER", "FRONT", "Front Bumper Replacement & Paint", "45000", "95000", "165000", "MODERATE"),
+                bench("CAR", "REAR_BUMPER", "REAR", "Rear Bumper Replacement & Paint", "40000", "85000", "145000", "MODERATE"),
+                bench("CAR", "HEADLAMP", "FRONT", "LED/Halogen Headlamp Assembly", "35000", "85000", "185000", "MODERATE"),
+                bench("CAR", "TAIL_LAMP", "REAR", "Rear Tail Lamp Assembly", "22000", "52000", "110000", "MINOR"),
+                bench("CAR", "WINDSCREEN", "FRONT", "Laminated Front Windscreen & Fitting", "55000", "95000", "175000", "MODERATE"),
+                bench("CAR", "FRONT_FENDER", "LEFT", "Front Fender Panel Tinkering & Paint", "32000", "68000", "125000", "MODERATE"),
+                bench("CAR", "DOOR_PANEL", "RIGHT", "Side Door Panel Repair / Replacement", "38000", "95000", "190000", "MODERATE"),
+                bench("CAR", "BONNET_HOOD", "FRONT", "Bonnet / Hood Replacement & Spray", "65000", "135000", "240000", "SEVERE"),
+                bench("CAR", "SIDE_MIRROR", "LEFT", "Power Folding Side Mirror Assembly", "18000", "42000", "85000", "MINOR"),
+                bench("CAR", "RADIATOR_CORE", "FRONT", "Radiator, AC Condenser & Support Frame", "75000", "165000", "320000", "SEVERE"),
+                // SUV (Honda Vezel / CR-V / Toyota Prado / Hilux / Mitsubishi Montero)
+                bench("SUV", "FRONT_BUMPER", "FRONT", "SUV Front Bumper & Sensor Calibration", "75000", "155000", "290000", "MODERATE"),
+                bench("SUV", "REAR_BUMPER", "REAR", "SUV Rear Bumper & Parking Sensors", "65000", "135000", "250000", "MODERATE"),
+                bench("SUV", "HEADLAMP", "FRONT", "SUV Bi-LED Headlamp Unit", "65000", "145000", "295000", "MODERATE"),
+                bench("SUV", "DOOR_PANEL", "LEFT", "SUV Side Door & Cladding Repair", "55000", "140000", "275000", "SEVERE"),
+                bench("SUV", "SUSPENSION_AXLE", "RIGHT", "Lower Arm, Strut & Wheel Alignment", "85000", "195000", "380000", "SEVERE"),
+                // VAN (Toyota HiAce KDH / Nissan Caravan)
+                bench("VAN", "FRONT_BUMPER", "FRONT", "Van Front Bumper & Grille", "55000", "115000", "195000", "MODERATE"),
+                bench("VAN", "SLIDING_DOOR", "LEFT", "Van Sliding Door Panel & Track", "65000", "150000", "265000", "SEVERE"),
+                bench("VAN", "WINDSCREEN", "FRONT", "Van Wide Windscreen Replacement", "65000", "120000", "210000", "MODERATE"),
+                // MOTORCYCLE (Bajaj Pulsar / Honda Dio / Yamaha FZ)
+                bench("MOTORCYCLE", "FRONT_FORK_FAIRING", "FRONT", "Front Fork, Mudguard & Headlight Cowl", "15000", "38000", "85000", "MODERATE"),
+                bench("MOTORCYCLE", "FUEL_TANK_SIDE", "LEFT", "Fuel Tank, Side Fairing & Handlebar", "12000", "32000", "68000", "MINOR"),
+                // THREE_WHEELER (Bajaj RE 4S / Piaggio)
+                bench("THREE_WHEELER", "FRONT_NOSE_GLASS", "FRONT", "Front Nose Shell, Mudguard & Windscreen", "18000", "45000", "95000", "MODERATE"),
+                bench("THREE_WHEELER", "SIDE_BODY_CANOPY", "RIGHT", "Side Body Tinkering, Canopy & Paint", "15000", "38000", "82000", "MINOR"),
+                // TRUCK / BUS / COMMERCIAL
+                bench("TRUCK", "CAB_FRONT_BUMPER", "FRONT", "Commercial Cab Front Panel & Bumper", "95000", "220000", "450000", "SEVERE"),
+                bench("BUS", "BODY_PANEL_GLASS", "LEFT", "Bus Side Body Sheet, Glass & Paint", "110000", "260000", "520000", "SEVERE")
+        );
+        repairCostBenchmarkRepository.saveAll(benchmarks);
+        log.info("Seeded {} Sri Lanka 2026 motor vehicle repair cost benchmarks.", benchmarks.size());
+    }
+
+    private RepairCostBenchmark bench(
+            String vehicleType, String partCode, String angle, String partName,
+            String minCost, String avgCost, String maxCost, String severity
+    ) {
+        BigDecimal min = new BigDecimal(minCost);
+        BigDecimal avg = new BigDecimal(avgCost);
+        BigDecimal labor = avg.subtract(min).max(new BigDecimal("12000"));
+        return RepairCostBenchmark.builder()
+                .vehicleType(vehicleType)
+                .partName(partName)
+                .angleZone(angle)
+                .minCostRs(min)
+                .maxCostRs(new BigDecimal(maxCost))
+                .typicalLaborRs(labor)
                 .build();
     }
 }

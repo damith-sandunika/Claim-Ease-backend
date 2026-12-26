@@ -20,6 +20,7 @@ public class ClaimMapper {
                 .policyNumber(c.getPolicy().getPolicyNumber())
                 .vehicleRegNo(c.getPolicy().getVehicleRegNo())
                 .vehicleType(c.getPolicy().getVehicleType())
+                .vehicleImageUrl(extractFirstPhoto(c.getPolicy().getVehiclePhotoUrls()))
                 .coverType(c.getPolicy().getCoverType())
                 .coverAmount(c.getPolicy().getCoverAmount())
                 .policyholderId(c.getPolicyholder().getId())
@@ -87,5 +88,15 @@ public class ClaimMapper {
                 .damagedParts(r.getDamagedParts())
                 .submittedAt(r.getSubmittedAt())
                 .build();
+    }
+
+    private String extractFirstPhoto(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        for (String line : raw.split("\\r?\\n")) {
+            String t = line.trim();
+            if (t.isBlank()) continue;
+            return t.contains("|") ? t.substring(t.indexOf('|') + 1).trim() : t;
+        }
+        return null;
     }
 }

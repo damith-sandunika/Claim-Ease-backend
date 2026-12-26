@@ -14,6 +14,6 @@ public interface PolicyService {
     List<PolicyResponse> getExpiringPolicies(Long requesterId, int withinDays);
     PolicyResponse linkPolicy(LinkPolicyRequest request, Long policyholderId);
     PolicyResponse getPolicyById(Long policyId, Long requesterId);
-    PolicyResponse uploadVehiclePhoto(Long policyId, org.springframework.web.multipart.MultipartFile file, Long actorId);
+    PolicyResponse uploadVehiclePhoto(Long policyId, org.springframework.web.multipart.MultipartFile file, String angle, Long actorId);
     PolicyResponse removeVehiclePhoto(Long policyId, String photoUrl, Long actorId);
 }

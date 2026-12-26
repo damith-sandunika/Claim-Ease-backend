@@ -68,6 +68,9 @@ public class User {
     @Column(name = "staff_notes", columnDefinition = "TEXT")
     private String staffNotes;
 
+    @Column(name = "profile_image_url", length = 500)
+    private String profileImageUrl;
+
     @Column(name = "expo_push_token", length = 255)
     private String expoPushToken;
 
