@@ -249,7 +249,13 @@ public class DataSeeder implements CommandLineRunner {
                 SystemSetting.builder().settingKey("mail_port").settingValue("587").category("EMAIL").label("SMTP Port").description("587 for STARTTLS (recommended) or 465 for SSL").isSecret(false).build(),
                 SystemSetting.builder().settingKey("mail_username").settingValue("").category("EMAIL").label("SMTP Username / Email").description("SMTP login email address (e.g. yourname@gmail.com)").isSecret(false).build(),
                 SystemSetting.builder().settingKey("mail_password").settingValue("").category("EMAIL").label("SMTP Password / App Password").description("Gmail 16-character App Password or SMTP password").isSecret(true).build(),
-                SystemSetting.builder().settingKey("mail_from").settingValue("noreply@claimease.lk").category("EMAIL").label("Sender From Address").description("Email address shown in the From header (match SMTP username for Gmail)").isSecret(false).build()
+                SystemSetting.builder().settingKey("mail_from").settingValue("noreply@claimease.lk").category("EMAIL").label("Sender From Address").description("Email address shown in the From header (match SMTP username for Gmail)").isSecret(false).build(),
+
+                SystemSetting.builder().settingKey("ai_enabled").settingValue("false").category("AI").label("Enable Live Gemini AI").description("Set 'true' to call Google Gemini Vision/Text API or 'false' for PDPA-safe local grounded analysis").isSecret(false).build(),
+                SystemSetting.builder().settingKey("gemini_api_key").settingValue("").category("AI").label("Google Gemini API Key").description("Free or paid API key from aistudio.google.com/apikey (stored securely)").isSecret(true).build(),
+                SystemSetting.builder().settingKey("gemini_model").settingValue("gemini-2.5-flash").category("AI").label("Gemini Model Name").description("Multimodal vision + text model (recommended: gemini-2.5-flash)").isSecret(false).build(),
+                SystemSetting.builder().settingKey("ai_pdpa_strict_mode").settingValue("true").category("AI").label("Sri Lanka PDPA (Act No. 9 of 2022) Zero-PII Mode").description("Strictly strips Name, NIC, Phone, Email, Address, Reg Plate & GPS before any AI call").isSecret(false).build(),
+                SystemSetting.builder().settingKey("ai_district_multipliers").settingValue("Colombo:1.15,Gampaha:1.10,Kalutara:1.05,Kandy:1.00,Galle:1.00,DEFAULT:0.92").category("AI").label("District Repair Cost Multipliers").description("Comma-separated district labor/parts cost factors used for DB-grounded AI repair ranges").isSecret(false).build()
         );
         for (SystemSetting s : defaults) {
             if (systemSettingRepository.findBySettingKey(s.getSettingKey()).isEmpty()) {

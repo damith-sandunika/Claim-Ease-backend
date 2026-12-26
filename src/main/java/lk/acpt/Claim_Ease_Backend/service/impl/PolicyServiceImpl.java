@@ -15,6 +15,7 @@ import lk.acpt.Claim_Ease_Backend.mapper.PolicyMapper;
 import lk.acpt.Claim_Ease_Backend.repository.PolicyRepository;
 import lk.acpt.Claim_Ease_Backend.repository.UserRepository;
 import lk.acpt.Claim_Ease_Backend.service.AuditLogService;
+import lk.acpt.Claim_Ease_Backend.service.CloudinaryService;
 import lk.acpt.Claim_Ease_Backend.service.PolicyService;
 import lk.acpt.Claim_Ease_Backend.service.SequenceGeneratorService;
 import lk.acpt.Claim_Ease_Backend.util.ClaimNumberGenerator;
@@ -33,6 +34,7 @@ public class PolicyServiceImpl implements PolicyService {
     private final UserRepository userRepository;
     private final PolicyMapper policyMapper;
     private final AuditLogService auditLogService;
+    private final CloudinaryService cloudinaryService;
     private final SequenceGeneratorService sequenceGeneratorService;
 
     @Override
@@ -239,5 +241,52 @@ public class PolicyServiceImpl implements PolicyService {
             throw new ForbiddenException("You do not have access to this policy");
         }
         return policyMapper.toResponse(policy);
+    }
+
+    @Override
+    @Transactional
+    public PolicyResponse uploadVehiclePhoto(Long policyId, org.springframework.web.multipart.MultipartFile file, Long actorId) {
+        Policy policy = policyRepository.findById(policyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Policy not found"));
+        User actor = userRepository.findById(actorId)
+                .orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
+
+        String uploadedUrl = cloudinaryService.uploadFile(file, "claimease/policies/" + policy.getPolicyNumber()).get("url");
+        java.util.List<String> urls = new java.util.ArrayList<>();
+        if (policy.getVehiclePhotoUrls() != null && !policy.getVehiclePhotoUrls().isBlank()) {
+            for (String u : policy.getVehiclePhotoUrls().split("\\r?\\n")) {
+                if (!u.isBlank()) urls.add(u.trim());
+            }
+        }
+        urls.add(uploadedUrl);
+        policy.setVehiclePhotoUrls(String.join("\n", urls));
+        Policy saved = policyRepository.save(policy);
+
+        auditLogService.log("POLICY", saved.getId(), "BASELINE_PHOTO_UPLOADED", actor, null,
+                urls.size() + " baseline photo(s)", "Uploaded pre-inspection baseline vehicle photo");
+        return policyMapper.toResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    public PolicyResponse removeVehiclePhoto(Long policyId, String photoUrl, Long actorId) {
+        Policy policy = policyRepository.findById(policyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Policy not found"));
+        User actor = userRepository.findById(actorId)
+                .orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
+
+        java.util.List<String> urls = new java.util.ArrayList<>();
+        if (policy.getVehiclePhotoUrls() != null && !policy.getVehiclePhotoUrls().isBlank()) {
+            for (String u : policy.getVehiclePhotoUrls().split("\\r?\\n")) {
+                if (!u.isBlank() && !u.trim().equals(photoUrl.trim())) {
+                    urls.add(u.trim());
+                }
+            }
+        }
+        policy.setVehiclePhotoUrls(urls.isEmpty() ? null : String.join("\n", urls));
+        Policy saved = policyRepository.save(policy);
+        auditLogService.log("POLICY", saved.getId(), "BASELINE_PHOTO_REMOVED", actor, photoUrl, null,
+                "Removed baseline vehicle photo");
+        return policyMapper.toResponse(saved);
     }
 }

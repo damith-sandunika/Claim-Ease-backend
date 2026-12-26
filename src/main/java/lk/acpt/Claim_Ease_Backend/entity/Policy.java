@@ -99,6 +99,9 @@ public class Policy {
     @Column(name = "special_conditions", columnDefinition = "TEXT")
     private String specialConditions;
 
+    @Column(name = "vehicle_photo_urls", columnDefinition = "TEXT")
+    private String vehiclePhotoUrls;
+
     @Column(name = "start_date", nullable = false)
     private LocalDate startDate;
 

@@ -34,10 +34,19 @@ public class PolicyMapper {
                 .annualPremium(policy.getAnnualPremium())
                 .noClaimBonusPercent(policy.getNoClaimBonusPercent())
                 .specialConditions(policy.getSpecialConditions())
+                .vehiclePhotoUrls(parsePhotoUrls(policy.getVehiclePhotoUrls()))
                 .startDate(policy.getStartDate())
                 .endDate(policy.getEndDate())
                 .status(policy.getStatus())
                 .createdAt(policy.getCreatedAt())
                 .build();
+    }
+
+    private java.util.List<String> parsePhotoUrls(String raw) {
+        if (raw == null || raw.isBlank()) return java.util.List.of();
+        return java.util.Arrays.stream(raw.split("\\r?\\n"))
+                .map(String::trim)
+                .filter(s -> !s.isBlank())
+                .toList();
     }
 }
