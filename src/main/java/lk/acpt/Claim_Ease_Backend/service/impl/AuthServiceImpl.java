@@ -281,8 +281,19 @@ public class AuthServiceImpl implements AuthService {
         if (token.getExpiresAt().isBefore(Instant.now())) {
             throw new BadRequestException("Verification code has expired. Please request a new code.");
         }
+        int attempts = token.getFailedAttempts() != null ? token.getFailedAttempts() : 0;
+        if (attempts >= 5) {
+            token.setUsed(true);
+            resetTokenRepository.save(token);
+            throw new BadRequestException("Too many incorrect attempts. This code has been locked. Please request a new code.");
+        }
         if (!token.getOtpCode().equals(request.getOtp().trim())) {
-            throw new BadRequestException("Invalid verification code. Please check and try again.");
+            token.setFailedAttempts(attempts + 1);
+            if (attempts + 1 >= 5) {
+                token.setUsed(true);
+            }
+            resetTokenRepository.save(token);
+            throw new BadRequestException("Invalid verification code (" + (5 - (attempts + 1)) + " attempt(s) remaining).");
         }
 
         token.setUsed(true);

@@ -42,6 +42,10 @@ public class PasswordResetToken {
     @Builder.Default
     private Boolean used = false;
 
+    @Column(name = "failed_attempts", nullable = false)
+    @Builder.Default
+    private Integer failedAttempts = 0;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

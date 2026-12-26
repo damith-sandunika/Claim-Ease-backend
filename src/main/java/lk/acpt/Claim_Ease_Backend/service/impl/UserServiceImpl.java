@@ -62,7 +62,7 @@ public class UserServiceImpl implements UserService {
     public List<UserResponse> getStaffUsers(Role role) {
         List<User> users = (role != null && STAFF_ROLES.contains(role))
                 ? userRepository.findByRole(role)
-                : userRepository.findAll().stream().filter(u -> STAFF_ROLES.contains(u.getRole())).toList();
+                : userRepository.findByRoleIn(STAFF_ROLES);
         return users.stream().map(userMapper::toResponse).toList();
     }
 
