@@ -79,4 +79,25 @@ public class PolicyController {
     ) {
         return ResponseEntity.ok(ApiResponse.ok(policyService.getPolicyById(id, user.getId())));
     }
+
+    @PostMapping("/{id}/photos")
+    @PreAuthorize("hasAnyRole('ADMIN','CLAIMS_OFFICER')")
+    public ResponseEntity<ApiResponse<PolicyResponse>> uploadVehiclePhoto(
+            @PathVariable Long id,
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file,
+            @AuthenticationPrincipal CustomUserDetails actor
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.ok("Baseline vehicle photo uploaded", policyService.uploadVehiclePhoto(id, file, actor.getId())));
+    }
+
+    @DeleteMapping("/{id}/photos")
+    @PreAuthorize("hasAnyRole('ADMIN','CLAIMS_OFFICER')")
+    public ResponseEntity<ApiResponse<PolicyResponse>> removeVehiclePhoto(
+            @PathVariable Long id,
+            @RequestParam("url") String url,
+            @AuthenticationPrincipal CustomUserDetails actor
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok("Baseline vehicle photo removed", policyService.removeVehiclePhoto(id, url, actor.getId())));
+    }
 }

@@ -35,6 +35,7 @@ public class PolicyResponse {
     private BigDecimal annualPremium;
     private Integer noClaimBonusPercent;
     private String specialConditions;
+    private java.util.List<String> vehiclePhotoUrls;
     private LocalDate startDate;
     private LocalDate endDate;
     private PolicyStatus status;
