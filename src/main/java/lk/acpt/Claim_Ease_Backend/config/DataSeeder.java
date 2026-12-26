@@ -71,6 +71,7 @@ public class DataSeeder implements CommandLineRunner {
             return;
         }
         User admin = seedAdminUser();
+        seedDemoRoleAccounts();
         List<ApprovalRule> rules = seedDefaultApprovalRules();
         seedDefaultMasterTypes();
         seedDefaultSystemSettings();
@@ -923,6 +924,43 @@ public class DataSeeder implements CommandLineRunner {
         );
         repairCostBenchmarkRepository.saveAll(benchmarks);
         log.info("Seeded {} Sri Lanka 2026 motor vehicle repair cost benchmarks.", benchmarks.size());
+    }
+
+    /**
+     * Ensures 1 clean demo account exists for each of the 6 system roles so
+     * Quick Demo Login works reliably on both Web Portal and Mobile App without
+     * seeding dummy claims or overwriting existing user data.
+     */
+    private void seedDemoRoleAccounts() {
+        String demoHash = passwordEncoder.encode("Password@123");
+        createUser("Nimal Perera", "manager@claimease.lk", demoHash, "+94771112233", null, Role.CLAIMS_MANAGER);
+        createUser("Sanduni Silva", "officer@claimease.lk", demoHash, "+94772223344", null, Role.CLAIMS_OFFICER);
+        User fieldOfficerUser = createUser("Kasun Bandara", "field.officer@claimease.lk", demoHash, "+94773334455", null, Role.ASSESSOR);
+        User garageUser = createUser("Lanka Auto Care", "garage@claimease.lk", demoHash, "+94112345678", null, Role.GARAGE);
+        createUser("Kamal Fernando", "customer@claimease.lk", demoHash, "+94775556677", "199212345678", Role.POLICYHOLDER);
+
+        if (assessorRepository.findByUserId(fieldOfficerUser.getId()).isEmpty()) {
+            assessorRepository.save(Assessor.builder()
+                    .user(fieldOfficerUser)
+                    .district("Colombo")
+                    .currentLat(6.9271)
+                    .currentLng(79.8612)
+                    .availabilityStatus(AvailabilityStatus.AVAILABLE)
+                    .build());
+        }
+        if (garageRepository.findByUserId(garageUser.getId()).isEmpty()) {
+            garageRepository.save(Garage.builder()
+                    .user(garageUser)
+                    .name("Lanka Auto Care")
+                    .registrationNo("PV-004512")
+                    .district("Colombo")
+                    .address("No. 45, Baseline Road, Colombo 09")
+                    .latitude(6.9344)
+                    .longitude(79.8781)
+                    .contactPhone("+94112345678")
+                    .isApproved(true)
+                    .build());
+        }
     }
 
     private RepairCostBenchmark bench(
