@@ -13,6 +13,7 @@ import lk.acpt.Claim_Ease_Backend.service.SystemSettingService;
 import lk.acpt.Claim_Ease_Backend.util.PiiSanitizer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
@@ -55,6 +56,50 @@ public class AiClaimAssistantServiceImpl implements AiClaimAssistantService {
             .connectTimeout(Duration.ofSeconds(15))
             .build();
 
+    @Value("${app.ai.enabled:false}")
+    private boolean envAiEnabled;
+
+    @Value("${app.ai.provider:openai}")
+    private String envAiProvider;
+
+    @Value("${app.ai.openai-api-key:}")
+    private String envOpenAiApiKey;
+
+    @Value("${app.ai.gemini-api-key:}")
+    private String envGeminiApiKey;
+
+    @Value("${app.ai.model:gpt-4o-mini}")
+    private String envAiModel;
+
+    private String resolveProvider(String apiKey) {
+        String configured = settingService.getString("ai_provider", envAiProvider);
+        if (apiKey != null && apiKey.trim().startsWith("sk-")) return "openai";
+        return configured != null ? configured.trim().toLowerCase() : "openai";
+    }
+
+    private String resolveApiKey() {
+        String dbKey = settingService.getString("gemini_api_key", "");
+        if (dbKey != null && !dbKey.isBlank()) return dbKey.trim();
+        if (envOpenAiApiKey != null && !envOpenAiApiKey.isBlank()) return envOpenAiApiKey.trim();
+        if (envGeminiApiKey != null && !envGeminiApiKey.isBlank()) return envGeminiApiKey.trim();
+        return "";
+    }
+
+    private boolean isLiveAiEnabled() {
+        return settingService.getBoolean("ai_enabled", envAiEnabled);
+    }
+
+    private String resolveModel(String provider) {
+        String m = settingService.getString("gemini_model", envAiModel);
+        if (m == null || m.isBlank()) {
+            return "openai".equals(provider) ? "gpt-4o-mini" : "gemini-2.5-flash";
+        }
+        if ("openai".equals(provider) && m.toLowerCase().startsWith("gemini")) {
+            return "gpt-4o-mini";
+        }
+        return m.trim();
+    }
+
     @Override
     @Transactional
     public AiDamageAnalysisResponse analyzeDamage(Long claimId, Long actorId) {
@@ -77,19 +122,20 @@ public class AiClaimAssistantServiceImpl implements AiClaimAssistantService {
         double districtMultiplier = resolveDistrictMultiplier(claim.getDistrict());
         HistoricalBenchmark benchmark = computeHistoricalBenchmark(policy != null ? policy.getVehicleType() : "CAR", districtMultiplier);
 
-        boolean aiEnabled = settingService.getBoolean("ai_enabled", false);
-        String apiKey = settingService.getString("gemini_api_key", "");
-        String model = settingService.getString("gemini_model", "gemini-2.5-flash");
+        boolean aiEnabled = isLiveAiEnabled();
+        String apiKey = resolveApiKey();
+        String provider = resolveProvider(apiKey);
+        String model = resolveModel(provider);
 
         AiDamageAnalysisResponse result = null;
-        if (aiEnabled && apiKey != null && !apiKey.isBlank()) {
+        if (aiEnabled && !apiKey.isBlank()) {
             try {
-                result = callGeminiDamageVision(
-                        model, apiKey, policy, claim.getDistrict(), sanitized,
+                result = callLiveDamageVision(
+                        provider, model, apiKey, policy, claim.getDistrict(), sanitized,
                         baselineUrls, accidentUrls, benchmark, districtMultiplier
                 );
             } catch (Exception ex) {
-                log.warn("[AI] Live Gemini damage analysis fell back to local grounded engine: {}", ex.getMessage());
+                log.warn("[AI] Live {} damage analysis fell back to local grounded engine: {}", provider, ex.getMessage());
             }
         }
 
@@ -190,19 +236,20 @@ public class AiClaimAssistantServiceImpl implements AiClaimAssistantService {
         score = Math.min(100, score);
         String riskLevel = score >= 65 ? "HIGH" : score >= 35 ? "MEDIUM" : "LOW";
 
-        boolean aiEnabled = settingService.getBoolean("ai_enabled", false);
-        String apiKey = settingService.getString("gemini_api_key", "");
-        String model = settingService.getString("gemini_model", "gemini-2.5-flash");
+        boolean aiEnabled = isLiveAiEnabled();
+        String apiKey = resolveApiKey();
+        String provider = resolveProvider(apiKey);
+        String model = resolveModel(provider);
 
         AiFraudAuditResponse result = null;
-        if (aiEnabled && apiKey != null && !apiKey.isBlank()) {
+        if (aiEnabled && !apiKey.isBlank()) {
             try {
-                result = callGeminiFraudAndBrief(
-                        model, apiKey, policy, claim, report, sanitizedDesc, sanitizedReport,
+                result = callLiveFraudAndBrief(
+                        provider, model, apiKey, policy, claim, report, sanitizedDesc, sanitizedReport,
                         score, riskLevel, redFlags, lowestQuote
                 );
             } catch (Exception ex) {
-                log.warn("[AI] Live Gemini fraud audit fell back to local rules: {}", ex.getMessage());
+                log.warn("[AI] Live {} fraud audit fell back to local rules: {}", provider, ex.getMessage());
             }
         }
 
@@ -340,9 +387,10 @@ public class AiClaimAssistantServiceImpl implements AiClaimAssistantService {
         return response;
     }
 
-    // ─── LIVE GEMINI 2.5 FLASH VISION CALL (PDPA ZERO-PII) ───────────────────
+    // ─── LIVE OPENAI (CHATGPT) & GEMINI VISION CALLS (PDPA ZERO-PII) ─────────
 
-    private AiDamageAnalysisResponse callGeminiDamageVision(
+    private AiDamageAnalysisResponse callLiveDamageVision(
+            String provider,
             String model,
             String apiKey,
             Policy policy,
@@ -380,25 +428,45 @@ public class AiClaimAssistantServiceImpl implements AiClaimAssistantService {
                 + "\"findingsSummary\":\"2-3 sentence formal assessment noting external visible damage only\","
                 + "\"confidence\":\"LOW|MEDIUM|HIGH\"}";
 
-        List<Map<String, Object>> parts = new ArrayList<>();
-        parts.add(Map.of("text", prompt));
-
-        for (String url : baselineUrls.stream().limit(2).toList()) {
-            Map<String, Object> imgPart = loadImageAsInlinePart(url);
-            if (imgPart != null) {
-                parts.add(Map.of("text", "[BEFORE-ACCIDENT POLICY BASELINE PHOTO]:"));
-                parts.add(imgPart);
+        String rawText;
+        if ("openai".equals(provider)) {
+            List<Map<String, Object>> content = new ArrayList<>();
+            content.add(Map.of("type", "text", "text", prompt));
+            for (String url : baselineUrls.stream().limit(2).toList()) {
+                String dataUri = loadImageAsDataUri(url);
+                if (dataUri != null) {
+                    content.add(Map.of("type", "text", "text", "[BEFORE-ACCIDENT POLICY BASELINE PHOTO]:"));
+                    content.add(Map.of("type", "image_url", "image_url", Map.of("url", dataUri, "detail", "low")));
+                }
             }
-        }
-        for (String url : accidentUrls.stream().limit(3).toList()) {
-            Map<String, Object> imgPart = loadImageAsInlinePart(url);
-            if (imgPart != null) {
-                parts.add(Map.of("text", "[AFTER-ACCIDENT CLAIM PHOTO]:"));
-                parts.add(imgPart);
+            for (String url : accidentUrls.stream().limit(3).toList()) {
+                String dataUri = loadImageAsDataUri(url);
+                if (dataUri != null) {
+                    content.add(Map.of("type", "text", "text", "[AFTER-ACCIDENT CLAIM PHOTO]:"));
+                    content.add(Map.of("type", "image_url", "image_url", Map.of("url", dataUri, "detail", "low")));
+                }
             }
+            rawText = invokeOpenAiApi(model, apiKey, content);
+        } else {
+            List<Map<String, Object>> parts = new ArrayList<>();
+            parts.add(Map.of("text", prompt));
+            for (String url : baselineUrls.stream().limit(2).toList()) {
+                Map<String, Object> imgPart = loadImageAsInlinePart(url);
+                if (imgPart != null) {
+                    parts.add(Map.of("text", "[BEFORE-ACCIDENT POLICY BASELINE PHOTO]:"));
+                    parts.add(imgPart);
+                }
+            }
+            for (String url : accidentUrls.stream().limit(3).toList()) {
+                Map<String, Object> imgPart = loadImageAsInlinePart(url);
+                if (imgPart != null) {
+                    parts.add(Map.of("text", "[AFTER-ACCIDENT CLAIM PHOTO]:"));
+                    parts.add(imgPart);
+                }
+            }
+            rawText = invokeGeminiApi(model, apiKey, parts);
         }
 
-        String rawText = invokeGeminiApi(model, apiKey, parts);
         JsonNode json = parseJsonFromLlm(rawText);
 
         BigDecimal minRs = BigDecimal.valueOf(json.path("estimatedMinRs").asLong(benchmark.minRs.longValue()));
@@ -406,7 +474,7 @@ public class AiClaimAssistantServiceImpl implements AiClaimAssistantService {
         BigDecimal midRs = minRs.add(maxRs).divide(BigDecimal.valueOf(2), 0, RoundingMode.HALF_UP);
 
         return AiDamageAnalysisResponse.builder()
-                .mode("LIVE_GEMINI")
+                .mode("openai".equals(provider) ? "LIVE_OPENAI" : "LIVE_GEMINI")
                 .modelUsed(model)
                 .damageSeverity(json.path("damageSeverity").asText("MODERATE"))
                 .recommendation(json.path("recommendation").asText("PROCEED_WITH_REPAIR"))
@@ -422,7 +490,7 @@ public class AiClaimAssistantServiceImpl implements AiClaimAssistantService {
                 .preExistingDamageNotes(json.path("preExistingDamageNotes").asText(
                         baselineUrls.isEmpty() ? "No baseline policy photos uploaded for before/after comparison." : "No pre-existing damage detected."))
                 .vehicleMatchVerified(json.path("vehicleMatchVerified").asBoolean(true))
-                .findingsSummary(json.path("findingsSummary").asText("External visible damage inspected via Gemini Vision."))
+                .findingsSummary(json.path("findingsSummary").asText("External visible damage inspected via AI Vision."))
                 .confidence(json.path("confidence").asText("MEDIUM"))
                 .groundingSource(benchmark.sourceDescription)
                 .pdpaComplianceNote(PDPA_NOTE)
@@ -430,7 +498,8 @@ public class AiClaimAssistantServiceImpl implements AiClaimAssistantService {
                 .build();
     }
 
-    private AiFraudAuditResponse callGeminiFraudAndBrief(
+    private AiFraudAuditResponse callLiveFraudAndBrief(
+            String provider,
             String model,
             String apiKey,
             Policy policy,
@@ -459,7 +528,9 @@ public class AiClaimAssistantServiceImpl implements AiClaimAssistantService {
                 + "\"formalEnglishSummary\":\"Clean formal English translation/summary of the accident\","
                 + "\"managerBrief\":\"Concise 2-sentence executive brief for the Claims Manager\"}";
 
-        String rawText = invokeGeminiApi(model, apiKey, List.of(Map.of("text", prompt)));
+        String rawText = "openai".equals(provider)
+                ? invokeOpenAiApi(model, apiKey, List.of(Map.of("type", "text", "text", prompt)))
+                : invokeGeminiApi(model, apiKey, List.of(Map.of("text", prompt)));
         JsonNode json = parseJsonFromLlm(rawText);
 
         List<String> flags = new ArrayList<>();
@@ -471,7 +542,7 @@ public class AiClaimAssistantServiceImpl implements AiClaimAssistantService {
         if (flags.isEmpty()) flags.addAll(ruleFlags);
 
         return AiFraudAuditResponse.builder()
-                .mode("LIVE_GEMINI")
+                .mode("openai".equals(provider) ? "LIVE_OPENAI" : "LIVE_GEMINI")
                 .modelUsed(model)
                 .riskScore(Math.max(0, Math.min(100, json.path("riskScore").asInt(ruleScore))))
                 .riskLevel(json.path("riskLevel").asText(ruleLevel))
@@ -482,6 +553,43 @@ public class AiClaimAssistantServiceImpl implements AiClaimAssistantService {
                 .pdpaComplianceNote(PDPA_NOTE)
                 .redactedPiiFields(sanitizedDesc.redactedFields())
                 .build();
+    }
+
+    private String invokeOpenAiApi(String model, String apiKey, List<Map<String, Object>> content) throws Exception {
+        Map<String, Object> body = Map.of(
+                "model", model.trim(),
+                "temperature", 0.2,
+                "response_format", Map.of("type", "json_object"),
+                "messages", List.of(
+                        Map.of("role", "system", "content", "You are a PDPA-compliant Sri Lankan vehicle insurance assistant. Always respond with valid JSON only."),
+                        Map.of("role", "user", "content", content)
+                )
+        );
+        String jsonPayload = objectMapper.writeValueAsString(body);
+
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create("https://api.openai.com/v1/chat/completions"))
+                .timeout(Duration.ofSeconds(35))
+                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + apiKey.trim())
+                .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
+                .build();
+
+        HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+        if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
+            throw new RuntimeException("OpenAI HTTP " + resp.statusCode() + ": " + resp.body());
+        }
+        JsonNode root = objectMapper.readTree(resp.body());
+        return root.path("choices").path(0).path("message").path("content").asText();
+    }
+
+    private String loadImageAsDataUri(String url) {
+        Map<String, Object> part = loadImageAsInlinePart(url);
+        if (part == null) return null;
+        @SuppressWarnings("unchecked")
+        Map<String, Object> inline = (Map<String, Object>) part.get("inline_data");
+        if (inline == null) return null;
+        return "data:" + inline.get("mime_type") + ";base64," + inline.get("data");
     }
 
     private String invokeGeminiApi(String model, String apiKey, List<Map<String, Object>> parts) throws Exception {
