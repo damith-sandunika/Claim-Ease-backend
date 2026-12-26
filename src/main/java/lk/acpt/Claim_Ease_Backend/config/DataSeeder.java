@@ -271,107 +271,107 @@ public class DataSeeder implements CommandLineRunner {
         List<NotificationTemplate> templates = List.of(
                 NotificationTemplate.builder()
                         .eventCode("CLAIM_SUBMITTED")
-                        .name("Step 1/6 — Claim Submitted")
+                        .name("Claim Submitted")
                         .description("Sent to policyholder when an accident claim is filed")
-                        .smsBody("Dear {customer_name},\n[Step 1/6] Claim {claim_number} ({vehicle_reg}) received. Field Officer assigned soon.\nThank you, ClaimEase.")
-                        .emailSubject("[Step 1/6] Claim {claim_number} Submitted Successfully")
-                        .emailBody("Dear {customer_name},\n\nYour vehicle insurance claim {claim_number} for {vehicle_reg} ({district}) has been received.\nCurrent Status: {status}\nNext Step: A Field Officer will be assigned shortly for site inspection.\n\nThank you,\nClaimEase Team")
+                        .smsBody("Dear {customer_name},\nYour claim {claim_number} ({vehicle_reg}) is received. A Field Officer will contact you soon.\nThank you, ClaimEase.")
+                        .emailSubject("Claim {claim_number} Received — ClaimEase")
+                        .emailBody("Dear {customer_name},\n\nYour vehicle insurance claim {claim_number} for {vehicle_reg} ({district}) has been received.\nA Field Officer will be assigned shortly for your on-site inspection.\n\nThank you,\nClaimEase Team")
                         .smsEnabled(true).emailEnabled(true).build(),
                 NotificationTemplate.builder()
                         .eventCode("ASSESSOR_ASSIGNED")
-                        .name("Step 2/6 — Field Officer Assigned")
+                        .name("Field Officer Assigned")
                         .description("Sent when a Field Officer is assigned to inspect the accident")
-                        .smsBody("Dear {customer_name},\n[Step 2/6] Field Officer {assessor_name} assigned for {claim_number} ({vehicle_reg}).\nThank you, ClaimEase.")
-                        .emailSubject("[Step 2/6] Field Officer Assigned: {claim_number}")
+                        .smsBody("Dear {customer_name},\nField Officer {assessor_name} has been assigned to inspect {claim_number} ({vehicle_reg}).\nThank you, ClaimEase.")
+                        .emailSubject("Field Officer Assigned: {claim_number}")
                         .emailBody("Dear {customer_name},\n\nField Officer {assessor_name} has been assigned to inspect claim {claim_number} for vehicle {vehicle_reg}.\n\nThank you,\nClaimEase Team")
                         .smsEnabled(true).emailEnabled(true).build(),
                 NotificationTemplate.builder()
                         .eventCode("ASSESSMENT_SUBMITTED")
-                        .name("Step 3/6 — Site Inspection Completed")
+                        .name("Site Inspection Completed")
                         .description("Sent when Field Officer uploads site inspection report")
-                        .smsBody("Dear {customer_name},\n[Step 3/6] Site inspection done for {claim_number} ({vehicle_reg}). Under review.\nThank you, ClaimEase.")
-                        .emailSubject("[Step 3/6] Site Inspection Completed: {claim_number}")
-                        .emailBody("Dear {customer_name},\n\nThe Field Officer inspection report for claim {claim_number} ({vehicle_reg}) has been submitted and is now under Claims Officer review.\n\nThank you,\nClaimEase Team")
+                        .smsBody("Dear {customer_name},\nSite inspection for {claim_number} ({vehicle_reg}) is complete and sent for review.\nThank you, ClaimEase.")
+                        .emailSubject("Site Inspection Completed: {claim_number}")
+                        .emailBody("Dear {customer_name},\n\nThe Field Officer inspection report for claim {claim_number} ({vehicle_reg}) has been submitted and forwarded for review.\n\nThank you,\nClaimEase Team")
                         .smsEnabled(true).emailEnabled(true).build(),
                 NotificationTemplate.builder()
                         .eventCode("ESTIMATE_REQUESTED")
-                        .name("Step 4/6 — Garage Quote Requested")
+                        .name("Garage Quote Requested")
                         .description("Sent to approved garages invited to submit a repair quote")
-                        .smsBody("Dear {customer_name},\n[Step 4/6] Repair quote requested for {claim_number} ({vehicle_reg}). Submit in portal.\nThank you, ClaimEase.")
-                        .emailSubject("[Step 4/6] Repair Estimate Request: {claim_number}")
-                        .emailBody("Dear {customer_name},\n\nYou have been invited to submit an itemized repair estimate for claim {claim_number} ({vehicle_reg}).\n\nThank you,\nClaimEase Team")
+                        .smsBody("Dear {customer_name},\nPlease submit a repair quote for {claim_number} ({vehicle_reg}) via the Garage Portal.\nThank you, ClaimEase.")
+                        .emailSubject("Repair Quote Request: {claim_number}")
+                        .emailBody("Dear {customer_name},\n\nYou have been invited to submit an itemized repair quote for claim {claim_number} ({vehicle_reg}).\n\nThank you,\nClaimEase Team")
                         .smsEnabled(true).emailEnabled(true).build(),
                 NotificationTemplate.builder()
                         .eventCode("CLAIM_APPROVED")
-                        .name("Step 5/6 — Claim Approved")
+                        .name("Claim Approved")
                         .description("Sent when claim payout is approved and repair is authorized")
-                        .smsBody("Dear {customer_name},\n[Step 5/6] Claim {claim_number} ({vehicle_reg}) APPROVED for {amount}. Repair OK!\nThank you, ClaimEase.")
-                        .emailSubject("[Step 5/6] Claim Approved: {claim_number}")
+                        .smsBody("Dear {customer_name},\nYour claim {claim_number} ({vehicle_reg}) is approved for {amount}. Repairs may begin.\nThank you, ClaimEase.")
+                        .emailSubject("Claim Approved: {claim_number}")
                         .emailBody("Dear {customer_name},\n\nYour claim {claim_number} for {vehicle_reg} has been approved for {amount}. Repairs may now proceed.\n\nThank you,\nClaimEase Team")
                         .smsEnabled(true).emailEnabled(true).build(),
                 NotificationTemplate.builder()
                         .eventCode("CLAIM_REJECTED")
                         .name("Claim Rejected")
                         .description("Sent to policyholder with clear rejection reason")
-                        .smsBody("Dear {customer_name},\n[Claim Decision] Claim {claim_number} ({vehicle_reg}) rejected. Reason: {reason}\nThank you, ClaimEase.")
+                        .smsBody("Dear {customer_name},\nYour claim {claim_number} ({vehicle_reg}) could not be approved. Reason: {reason}\nThank you, ClaimEase.")
                         .emailSubject("Claim Decision Notice: {claim_number}")
-                        .emailBody("Dear {customer_name},\n\nWe regret to inform you that claim {claim_number} ({vehicle_reg}) was rejected.\nReason: {reason}\n\nThank you,\nClaimEase Team")
+                        .emailBody("Dear {customer_name},\n\nWe regret to inform you that claim {claim_number} ({vehicle_reg}) could not be approved.\nReason: {reason}\n\nThank you,\nClaimEase Team")
                         .smsEnabled(true).emailEnabled(true).build(),
                 NotificationTemplate.builder()
                         .eventCode("SUSPICIOUS_FLAGGED")
-                        .name("Fraud / Suspicious Alert")
-                        .description("Sent to Claims Managers when a claim is flagged suspicious")
-                        .smsBody("Dear {customer_name},\n[Fraud Alert] Claim {claim_number} ({vehicle_reg}) flagged. Manager review needed.\nThank you, ClaimEase.")
-                        .emailSubject("Suspicious Claim Alert: {claim_number}")
-                        .emailBody("Dear {customer_name},\n\nClaim {claim_number} ({vehicle_reg}) has been flagged for investigation.\nDetails: {reason}\n\nThank you,\nClaimEase Team")
+                        .name("Suspicious Claim Alert")
+                        .description("Sent to Claims Managers when a claim is flagged for verification")
+                        .smsBody("Dear {customer_name},\nClaim {claim_number} ({vehicle_reg}) has been flagged for manager verification.\nThank you, ClaimEase.")
+                        .emailSubject("Verification Required: {claim_number}")
+                        .emailBody("Dear {customer_name},\n\nClaim {claim_number} ({vehicle_reg}) has been flagged for manager verification.\nDetails: {reason}\n\nThank you,\nClaimEase Team")
                         .smsEnabled(true).emailEnabled(true).build(),
                 NotificationTemplate.builder()
                         .eventCode("PAYMENT_RECORDED")
-                        .name("Step 6/6 — Payment Settled")
+                        .name("Payment Settled")
                         .description("Sent when final payout is recorded and claim is settled")
-                        .smsBody("Dear {customer_name},\n[Step 6/6] Claim {claim_number} PAID ({amount}). Settlement complete!\nThank you, ClaimEase.")
-                        .emailSubject("[Step 6/6] Claim Settled & Paid: {claim_number}")
+                        .smsBody("Dear {customer_name},\nYour claim {claim_number} has been settled and paid ({amount}).\nThank you, ClaimEase.")
+                        .emailSubject("Claim Settled & Paid: {claim_number}")
                         .emailBody("Dear {customer_name},\n\nYour claim {claim_number} ({vehicle_reg}) has been settled with a payout of {amount}.\nYou can download your settlement voucher from the ClaimEase portal.\n\nThank you,\nClaimEase Team")
                         .smsEnabled(true).emailEnabled(true).build(),
                 NotificationTemplate.builder()
                         .eventCode("ESTIMATE_SUBMITTED")
-                        .name("Step 4/6 — Garage Quote Submitted")
+                        .name("Garage Quote Submitted")
                         .description("Sent to Claims Officer when a garage submits a repair quote")
-                        .smsBody("Dear {customer_name},\n[Step 4/6] Garage quote submitted for {claim_number} ({vehicle_reg}). Ready for review.\nThank you, ClaimEase.")
-                        .emailSubject("[Step 4/6] Garage Estimate Received: {claim_number}")
+                        .smsBody("Dear {customer_name},\nA garage repair quote has been submitted for {claim_number} ({vehicle_reg}).\nThank you, ClaimEase.")
+                        .emailSubject("Garage Quote Received: {claim_number}")
                         .emailBody("Dear {customer_name},\n\n{reason}\nPlease review and compare quotes for claim {claim_number} ({vehicle_reg}) in the Claims Officer portal.\n\nThank you,\nClaimEase Team")
                         .smsEnabled(true).emailEnabled(true).build(),
                 NotificationTemplate.builder()
                         .eventCode("APPROVAL_REQUIRED")
-                        .name("Action Needed — Manager Approval")
+                        .name("Manager Approval Required")
                         .description("Sent to Claims Managers / Approvers when a claim requires tier approval")
-                        .smsBody("Dear {customer_name},\n[Action Needed] Claim {claim_number} ({vehicle_reg}) for {amount} awaits approval.\nThank you, ClaimEase.")
+                        .smsBody("Dear {customer_name},\nClaim {claim_number} ({vehicle_reg}) for {amount} is ready for your approval.\nThank you, ClaimEase.")
                         .emailSubject("Approval Required: {claim_number}")
                         .emailBody("Dear {customer_name},\n\nClaim {claim_number} for vehicle {vehicle_reg} ({amount}) has been routed for your approval.\n\nThank you,\nClaimEase Team")
                         .smsEnabled(true).emailEnabled(true).build(),
                 NotificationTemplate.builder()
                         .eventCode("CLAIM_RETURNED")
-                        .name("Revision Needed — Claim Returned")
+                        .name("Claim Returned for Revision")
                         .description("Sent to Claims Officer when a manager returns a claim for revision")
-                        .smsBody("Dear {customer_name},\n[Revision Needed] Claim {claim_number} returned by Manager. Note: {reason}\nThank you, ClaimEase.")
+                        .smsBody("Dear {customer_name},\nClaim {claim_number} ({vehicle_reg}) was returned for revision. Note: {reason}\nThank you, ClaimEase.")
                         .emailSubject("Claim Returned for Revision: {claim_number}")
                         .emailBody("Dear {customer_name},\n\nClaim {claim_number} ({vehicle_reg}) was returned for revision.\nComments: {reason}\n\nThank you,\nClaimEase Team")
                         .smsEnabled(true).emailEnabled(true).build(),
                 NotificationTemplate.builder()
                         .eventCode("FINAL_BILL_SUBMITTED")
-                        .name("Step 5/6 — Final Repair Bill Submitted")
+                        .name("Final Repair Bill Submitted")
                         .description("Sent when garage completes repairs and submits the final invoice")
-                        .smsBody("Dear {customer_name},\n[Step 5/6] Repairs done for {claim_number} ({vehicle_reg}). Final bill sent.\nThank you, ClaimEase.")
-                        .emailSubject("[Step 5/6] Final Repair Bill Submitted: {claim_number}")
-                        .emailBody("Dear {customer_name},\n\n{reason}\nClaim {claim_number} ({vehicle_reg}) is now ready for final payment settlement.\n\nThank you,\nClaimEase Team")
+                        .smsBody("Dear {customer_name},\nRepairs for {claim_number} ({vehicle_reg}) are complete. Final bill sent for payout.\nThank you, ClaimEase.")
+                        .emailSubject("Final Repair Bill Submitted: {claim_number}")
+                        .emailBody("Dear {customer_name},\n\n{reason}\nRepairs for claim {claim_number} ({vehicle_reg}) are complete and the final bill has been submitted for settlement.\n\nThank you,\nClaimEase Team")
                         .smsEnabled(true).emailEnabled(true).build(),
                 NotificationTemplate.builder()
                         .eventCode("CLAIM_STATUS_UPDATE")
-                        .name("Claim Status Update")
-                        .description("Sent to policyholder for intermediate workflow status updates")
-                        .smsBody("Dear {customer_name},\n[Claim Update] Claim {claim_number} ({vehicle_reg}) status is now {status}.\nThank you, ClaimEase.")
-                        .emailSubject("Claim Status Update: {claim_number}")
-                        .emailBody("Dear {customer_name},\n\nYour claim {claim_number} for vehicle {vehicle_reg} has been updated to status: {status}.\n\nThank you,\nClaimEase Team")
+                        .name("Claim Update")
+                        .description("Sent to policyholder for intermediate workflow updates")
+                        .smsBody("Dear {customer_name},\nThere is a new update on your claim {claim_number} ({vehicle_reg}). Check the app.\nThank you, ClaimEase.")
+                        .emailSubject("New Update on Claim {claim_number}")
+                        .emailBody("Dear {customer_name},\n\nThere is a new update on your claim {claim_number} for vehicle {vehicle_reg}. Please check the ClaimEase app for details.\n\nThank you,\nClaimEase Team")
                         .smsEnabled(true).emailEnabled(true).build()
         );
         int seeded = 0;
@@ -383,8 +383,9 @@ public class DataSeeder implements CommandLineRunner {
                 seeded++;
             } else {
                 NotificationTemplate existing = existingOpt.get();
-                // Auto-upgrade single-line legacy templates to clean 3-line formatted SMS
-                if (existing.getSmsBody() == null || !existing.getSmsBody().contains("\n")) {
+                // Auto-upgrade any legacy templates containing [Step ...], [Tag], or raw {status}
+                String body = existing.getSmsBody() == null ? "" : existing.getSmsBody();
+                if (body.isBlank() || !body.contains("\n") || body.contains("[") || body.contains("{status}")) {
                     existing.setName(tpl.getName());
                     existing.setDescription(tpl.getDescription());
                     existing.setSmsBody(tpl.getSmsBody());
@@ -396,7 +397,7 @@ public class DataSeeder implements CommandLineRunner {
             }
         }
         if (seeded > 0 || upgraded > 0) {
-            log.info("Notification templates synced: {} seeded, {} upgraded to 3-line <=120-char SMS format", seeded, upgraded);
+            log.info("Notification templates synced: {} seeded, {} upgraded to clean natural 3-line SMS format", seeded, upgraded);
         }
     }
 
