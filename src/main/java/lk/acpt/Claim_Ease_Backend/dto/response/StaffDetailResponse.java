@@ -18,6 +18,7 @@ public class StaffDetailResponse {
     private String phone;
     private String nicNumber;
     private String address;
+    private String profileImageUrl;
     private String department;
     private String designation;
     private String branch;

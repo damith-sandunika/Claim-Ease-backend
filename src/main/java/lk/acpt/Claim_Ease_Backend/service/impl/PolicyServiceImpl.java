@@ -245,25 +245,34 @@ public class PolicyServiceImpl implements PolicyService {
 
     @Override
     @Transactional
-    public PolicyResponse uploadVehiclePhoto(Long policyId, org.springframework.web.multipart.MultipartFile file, Long actorId) {
+    public PolicyResponse uploadVehiclePhoto(Long policyId, org.springframework.web.multipart.MultipartFile file, String angle, Long actorId) {
         Policy policy = policyRepository.findById(policyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Policy not found"));
         User actor = userRepository.findById(actorId)
                 .orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
 
+        String normalizedAngle = (angle != null && !angle.isBlank()) ? angle.trim().toUpperCase() : null;
         String uploadedUrl = cloudinaryService.uploadFile(file, "claimease/policies/" + policy.getPolicyNumber()).get("url");
-        java.util.List<String> urls = new java.util.ArrayList<>();
+
+        java.util.List<String> lines = new java.util.ArrayList<>();
         if (policy.getVehiclePhotoUrls() != null && !policy.getVehiclePhotoUrls().isBlank()) {
-            for (String u : policy.getVehiclePhotoUrls().split("\\r?\\n")) {
-                if (!u.isBlank()) urls.add(u.trim());
+            for (String line : policy.getVehiclePhotoUrls().split("\\r?\\n")) {
+                String trimmed = line.trim();
+                if (trimmed.isBlank()) continue;
+                // Replace existing photo for the same angle if specified
+                if (normalizedAngle != null && trimmed.toUpperCase().startsWith(normalizedAngle + "|")) {
+                    continue;
+                }
+                lines.add(trimmed);
             }
         }
-        urls.add(uploadedUrl);
-        policy.setVehiclePhotoUrls(String.join("\n", urls));
+        lines.add(normalizedAngle != null ? normalizedAngle + "|" + uploadedUrl : uploadedUrl);
+        policy.setVehiclePhotoUrls(String.join("\n", lines));
         Policy saved = policyRepository.save(policy);
 
         auditLogService.log("POLICY", saved.getId(), "BASELINE_PHOTO_UPLOADED", actor, null,
-                urls.size() + " baseline photo(s)", "Uploaded pre-inspection baseline vehicle photo");
+                (normalizedAngle != null ? normalizedAngle + " — " : "") + lines.size() + " baseline photo(s)",
+                "Uploaded pre-inspection baseline vehicle photo");
         return policyMapper.toResponse(saved);
     }
 
@@ -275,15 +284,19 @@ public class PolicyServiceImpl implements PolicyService {
         User actor = userRepository.findById(actorId)
                 .orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
 
-        java.util.List<String> urls = new java.util.ArrayList<>();
+        String targetUrl = photoUrl != null ? photoUrl.trim() : "";
+        java.util.List<String> lines = new java.util.ArrayList<>();
         if (policy.getVehiclePhotoUrls() != null && !policy.getVehiclePhotoUrls().isBlank()) {
-            for (String u : policy.getVehiclePhotoUrls().split("\\r?\\n")) {
-                if (!u.isBlank() && !u.trim().equals(photoUrl.trim())) {
-                    urls.add(u.trim());
+            for (String line : policy.getVehiclePhotoUrls().split("\\r?\\n")) {
+                String trimmed = line.trim();
+                if (trimmed.isBlank()) continue;
+                String rawUrl = trimmed.contains("|") ? trimmed.substring(trimmed.indexOf('|') + 1).trim() : trimmed;
+                if (!rawUrl.equals(targetUrl) && !trimmed.equals(targetUrl)) {
+                    lines.add(trimmed);
                 }
             }
         }
-        policy.setVehiclePhotoUrls(urls.isEmpty() ? null : String.join("\n", urls));
+        policy.setVehiclePhotoUrls(lines.isEmpty() ? null : String.join("\n", lines));
         Policy saved = policyRepository.save(policy);
         auditLogService.log("POLICY", saved.getId(), "BASELINE_PHOTO_REMOVED", actor, photoUrl, null,
                 "Removed baseline vehicle photo");

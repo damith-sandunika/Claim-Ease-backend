@@ -15,6 +15,7 @@ public class PolicyholderDetailResponse {
     private String phone;
     private String nicNumber;
     private String address;
+    private String profileImageUrl;
     private Boolean isActive;
     private Instant createdAt;
     private List<PolicyResponse> policies;

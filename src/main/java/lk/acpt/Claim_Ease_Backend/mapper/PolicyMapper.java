@@ -35,6 +35,7 @@ public class PolicyMapper {
                 .noClaimBonusPercent(policy.getNoClaimBonusPercent())
                 .specialConditions(policy.getSpecialConditions())
                 .vehiclePhotoUrls(parsePhotoUrls(policy.getVehiclePhotoUrls()))
+                .baselinePhotosByAngle(parsePhotosByAngle(policy.getVehiclePhotoUrls()))
                 .startDate(policy.getStartDate())
                 .endDate(policy.getEndDate())
                 .status(policy.getStatus())
@@ -47,6 +48,27 @@ public class PolicyMapper {
         return java.util.Arrays.stream(raw.split("\\r?\\n"))
                 .map(String::trim)
                 .filter(s -> !s.isBlank())
+                .map(s -> s.contains("|") ? s.substring(s.indexOf('|') + 1).trim() : s)
+                .filter(s -> !s.isBlank())
                 .toList();
+    }
+
+    private java.util.Map<String, String> parsePhotosByAngle(String raw) {
+        java.util.Map<String, String> map = new java.util.LinkedHashMap<>();
+        if (raw == null || raw.isBlank()) return map;
+        int idx = 1;
+        for (String line : raw.split("\\r?\\n")) {
+            String trimmed = line.trim();
+            if (trimmed.isBlank()) continue;
+            if (trimmed.contains("|")) {
+                int sep = trimmed.indexOf('|');
+                String angle = trimmed.substring(0, sep).trim().toUpperCase();
+                String url = trimmed.substring(sep + 1).trim();
+                if (!url.isBlank()) map.put(angle, url);
+            } else {
+                map.put("PHOTO_" + idx++, trimmed);
+            }
+        }
+        return map;
     }
 }

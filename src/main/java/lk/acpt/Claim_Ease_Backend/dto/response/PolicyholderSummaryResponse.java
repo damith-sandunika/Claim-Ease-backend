@@ -14,6 +14,7 @@ public class PolicyholderSummaryResponse {
     private String phone;
     private String nicNumber;
     private String address;
+    private String profileImageUrl;
     private Boolean isActive;
     private long policyCount;
     private long claimCount;
