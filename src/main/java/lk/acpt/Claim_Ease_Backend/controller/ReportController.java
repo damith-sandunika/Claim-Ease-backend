@@ -21,7 +21,7 @@ import java.time.LocalDate;
 @RestController
 @RequestMapping("/api/v1/reports")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('CLAIMS_MANAGER','ADMIN')")
+@PreAuthorize("hasAnyRole('CLAIMS_OFFICER','CLAIMS_MANAGER','ADMIN')")
 public class ReportController {
 
     private final ReportService reportService;

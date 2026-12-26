@@ -46,7 +46,7 @@ public class NotificationTemplateController {
     }
 
     @GetMapping("/notification-logs")
-    @PreAuthorize("hasAnyRole('ADMIN','CLAIMS_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','CLAIMS_MANAGER','CLAIMS_OFFICER')")
     public ResponseEntity<ApiResponse<List<NotificationLogResponse>>> getLogs(
             @RequestParam(required = false) NotificationChannel channel
     ) {

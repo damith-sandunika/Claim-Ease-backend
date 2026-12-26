@@ -24,27 +24,30 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/v1/admin/users")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN')")
 public class AdminUserController {
 
     private final UserService userService;
 
     @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<List<UserResponse>>> getAllUsers(@RequestParam(required = false) Role role) {
         return ResponseEntity.ok(ApiResponse.ok(userService.getAllUsers(role)));
     }
 
     @GetMapping("/staff")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<List<UserResponse>>> getStaffUsers(@RequestParam(required = false) Role role) {
         return ResponseEntity.ok(ApiResponse.ok(userService.getStaffUsers(role)));
     }
 
     @GetMapping("/staff/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<StaffDetailResponse>> getStaffDetail(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.ok(userService.getStaffDetail(id)));
     }
 
     @PutMapping("/staff/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<UserResponse>> updateStaffUser(
             @PathVariable Long id,
             @Valid @RequestBody UpdateStaffUserRequest request,
@@ -54,16 +57,19 @@ public class AdminUserController {
     }
 
     @GetMapping("/policyholders")
+    @PreAuthorize("hasAnyRole('ADMIN','CLAIMS_MANAGER','CLAIMS_OFFICER')")
     public ResponseEntity<ApiResponse<List<PolicyholderSummaryResponse>>> getPolicyholders() {
         return ResponseEntity.ok(ApiResponse.ok(userService.getPolicyholders()));
     }
 
     @GetMapping("/policyholders/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','CLAIMS_MANAGER','CLAIMS_OFFICER')")
     public ResponseEntity<ApiResponse<PolicyholderDetailResponse>> getPolicyholderDetail(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.ok(userService.getPolicyholderDetail(id)));
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<UserResponse>> createStaffUser(
             @Valid @RequestBody CreateStaffUserRequest request,
             @AuthenticationPrincipal CustomUserDetails actor
@@ -73,6 +79,7 @@ public class AdminUserController {
     }
 
     @PatchMapping("/{id}/status")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<UserResponse>> updateStatus(
             @PathVariable Long id,
             @RequestBody Map<String, Boolean> body,
