@@ -252,7 +252,8 @@ public class PolicyServiceImpl implements PolicyService {
                 .orElseThrow(() -> new ResourceNotFoundException("Actor not found"));
 
         String normalizedAngle = (angle != null && !angle.isBlank()) ? angle.trim().toUpperCase() : null;
-        String uploadedUrl = cloudinaryService.uploadFile(file, "claimease/policies/" + policy.getPolicyNumber()).get("url");
+        var uploaded = cloudinaryService.uploadFile(file, "policies/" + policy.getPolicyNumber());
+        String uploadedUrl = uploaded.getOrDefault("secureUrl", uploaded.get("url"));
 
         java.util.List<String> lines = new java.util.ArrayList<>();
         if (policy.getVehiclePhotoUrls() != null && !policy.getVehiclePhotoUrls().isBlank()) {

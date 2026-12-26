@@ -694,15 +694,19 @@ public class AiClaimAssistantServiceImpl implements AiClaimAssistantService {
 
     private Map<String, Object> loadImageAsInlinePart(String url) {
         try {
-            byte[] bytes;
+            byte[] bytes = null;
             String mime = "image/jpeg";
-            if (url.startsWith("/uploads/")) {
-                Path p = Paths.get("uploads").resolve(url.substring("/uploads/".length())).normalize();
-                if (!Files.exists(p)) return null;
-                bytes = Files.readAllBytes(p);
-                String probe = Files.probeContentType(p);
-                if (probe != null && probe.startsWith("image/")) mime = probe;
-            } else if (url.startsWith("http://") || url.startsWith("https://")) {
+            int uploadsIdx = url != null ? url.indexOf("/uploads/") : -1;
+            if (uploadsIdx >= 0) {
+                String rel = url.substring(uploadsIdx + "/uploads/".length());
+                Path p = Paths.get("uploads").resolve(rel).normalize();
+                if (Files.exists(p)) {
+                    bytes = Files.readAllBytes(p);
+                    String probe = Files.probeContentType(p);
+                    if (probe != null && probe.startsWith("image/")) mime = probe;
+                }
+            }
+            if (bytes == null && url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
                 HttpRequest req = HttpRequest.newBuilder()
                         .uri(URI.create(url))
                         .timeout(Duration.ofSeconds(10))
@@ -712,9 +716,8 @@ public class AiClaimAssistantServiceImpl implements AiClaimAssistantService {
                 if (resp.statusCode() < 200 || resp.statusCode() >= 300) return null;
                 bytes = resp.body();
                 mime = resp.headers().firstValue("Content-Type").orElse("image/jpeg").split(";")[0].trim();
-            } else {
-                return null;
             }
+            if (bytes == null) return null;
             if (bytes.length > 4 * 1024 * 1024) return null; // skip >4MB inline images
             return Map.of("inline_data", Map.of(
                     "mime_type", mime,
