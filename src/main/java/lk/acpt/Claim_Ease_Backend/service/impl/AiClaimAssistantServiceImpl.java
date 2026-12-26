@@ -431,63 +431,97 @@ public class AiClaimAssistantServiceImpl implements AiClaimAssistantService {
                     b.getAngleZone(), b.getPartName(), b.getMinCostRs(), b.getMaxCostRs(), b.getTypicalLaborRs()));
         }
 
-        String prompt = "You are a Sri Lankan motor insurance visual damage assessment assistant. "
-                + "STRICT PRIVACY: Do not guess or output any person's name, NIC, phone, or registration plate.\n"
+        String prompt = "You are a senior Sri Lankan motor insurance visual damage assessor.\n"
+                + "STRICT PRIVACY (PDPA): Never output any person's name, NIC, phone number, or license plate.\n"
                 + "Vehicle (anonymized): " + vehicleDesc + "\n"
                 + "District: " + safe(district) + " (regional cost multiplier: " + districtMultiplier + "x)\n"
                 + "Anonymized Incident Note: " + sanitized.sanitizedText() + "\n"
                 + "Sri Lankan 2026 LKR Repair Rate Card (use these grounded prices):\n" + rateCard
                 + "Live ClaimEase DB Market Benchmark: " + benchmark.sourceDescription
                 + " (typical range Rs. " + benchmark.minRs + " - Rs. " + benchmark.maxRs + ")\n"
-                + "Baseline pre-inspection angles: " + beforePhotosByAngle.keySet()
-                + " | Post-accident angles: " + afterPhotosByAngle.keySet() + "\n"
-                + "Compare Before vs After photos carefully. Mark exact visible damage zones with bounding box percentages (xPercent, yPercent, wPercent, hPercent from 0 to 100).\n"
+                + "Available BEFORE (Policy Original) angles: " + beforePhotosByAngle.keySet() + "\n"
+                + "Available AFTER (Accident/On-Site) angles: " + afterPhotosByAngle.keySet() + "\n\n"
+                + "CRITICAL VISUAL INSPECTION INSTRUCTIONS:\n"
+                + "1. Carefully compare each BEFORE (Policy Original) photo against the matching AFTER (Accident) photo of the SAME angle.\n"
+                + "2. Identify ONLY real, visibly damaged exterior areas in the AFTER photo(s) (crushed bumper, shattered headlamp/tail lamp, dented quarter panel/door/bonnet, broken mirror, cracked windscreen, deep paint scrapes).\n"
+                + "3. For EACH distinct damaged zone you see in an AFTER photo, return a tight bounding box in percentage coordinates (0 to 100) relative to THAT SPECIFIC AFTER PHOTO's full width and height:\n"
+                + "   - angle: MUST be the exact angle label of that AFTER photo (one of " + afterPhotosByAngle.keySet() + ")\n"
+                + "   - xPercent: horizontal start from left edge (0=far left, 100=far right)\n"
+                + "   - yPercent: vertical start from top edge (0=very top, 100=very bottom)\n"
+                + "   - wPercent: tight box width percentage covering ONLY the damaged part (typically 12 to 45)\n"
+                + "   - hPercent: tight box height percentage covering ONLY the damaged part (typically 12 to 40)\n"
+                + "   - label: exact short damaged part name (e.g., 'Shattered Left Tail Lamp', 'Crushed Rear Quarter Panel', 'Torn Rear Bumper')\n"
+                + "   - severity: MINOR|MODERATE|SEVERE|TOTAL_LOSS\n"
+                + "   - estimatedPartCostRs: realistic Sri Lanka 2026 LKR repair/replacement cost for that specific part.\n"
+                + "4. Do NOT place boxes on undamaged areas, sky, ground, or background.\n\n"
                 + "Return ONLY valid JSON with these exact keys:\n"
                 + "{\"damageSeverity\":\"MINOR|MODERATE|SEVERE|TOTAL_LOSS\","
                 + "\"recommendation\":\"PROCEED_WITH_REPAIR|TOTAL_LOSS|FURTHER_INVESTIGATION|REJECT\","
-                + "\"damagedParts\":\"comma-separated visible parts\","
+                + "\"damagedParts\":\"comma-separated visible damaged parts\","
                 + "\"estimatedMinRs\":120000,\"estimatedMaxRs\":180000,"
                 + "\"vehicleDrivable\":true,\"preExistingDamageSuspected\":false,"
-                + "\"preExistingDamageNotes\":\"short note\",\"vehicleMatchVerified\":true,"
-                + "\"findingsSummary\":\"2-3 sentence formal assessment noting external visible damage only\","
+                + "\"preExistingDamageNotes\":\"compare before vs after clearly in 1-2 sentences\","
+                + "\"vehicleMatchVerified\":true,"
+                + "\"findingsSummary\":\"2-3 sentence formal assessment of the exact visible collision damage\","
                 + "\"confidence\":\"LOW|MEDIUM|HIGH\","
-                + "\"damageMarkers\":[{\"angle\":\"FRONT\",\"label\":\"Cracked Front Bumper\",\"severity\":\"MODERATE\",\"xPercent\":22,\"yPercent\":58,\"wPercent\":42,\"hPercent\":24,\"estimatedPartCostRs\":72000}]}";
+                + "\"damageMarkers\":[{\"angle\":\"REAR\",\"label\":\"Shattered Left Tail Lamp\",\"severity\":\"SEVERE\",\"xPercent\":48,\"yPercent\":42,\"wPercent\":22,\"hPercent\":18,\"estimatedPartCostRs\":52000}]}";
 
         String rawText;
         if ("openai".equals(provider)) {
             List<Map<String, Object>> content = new ArrayList<>();
             content.add(Map.of("type", "text", "text", prompt));
-            for (String url : baselineUrls.stream().limit(2).toList()) {
-                String dataUri = loadImageAsDataUri(url);
-                if (dataUri != null) {
-                    content.add(Map.of("type", "text", "text", "[BEFORE-ACCIDENT POLICY BASELINE PHOTO]:"));
-                    content.add(Map.of("type", "image_url", "image_url", Map.of("url", dataUri, "detail", "low")));
+            // Send angle-paired BEFORE and AFTER photos explicitly labeled with high detail
+            Set<String> orderedAngles = new LinkedHashSet<>();
+            orderedAngles.addAll(afterPhotosByAngle.keySet());
+            orderedAngles.addAll(beforePhotosByAngle.keySet());
+            int sentCount = 0;
+            for (String angle : orderedAngles) {
+                if (sentCount >= 4) break;
+                String beforeUrl = beforePhotosByAngle.get(angle);
+                String afterUrl = afterPhotosByAngle.get(angle);
+                if (beforeUrl != null) {
+                    String dataUri = loadImageAsDataUri(beforeUrl);
+                    if (dataUri != null) {
+                        content.add(Map.of("type", "text", "text", "[BEFORE-ACCIDENT POLICY ORIGINAL PHOTO — ANGLE: " + angle + "]"));
+                        content.add(Map.of("type", "image_url", "image_url", Map.of("url", dataUri, "detail", "high")));
+                    }
                 }
-            }
-            for (String url : accidentUrls.stream().limit(3).toList()) {
-                String dataUri = loadImageAsDataUri(url);
-                if (dataUri != null) {
-                    content.add(Map.of("type", "text", "text", "[AFTER-ACCIDENT CLAIM PHOTO]:"));
-                    content.add(Map.of("type", "image_url", "image_url", Map.of("url", dataUri, "detail", "low")));
+                if (afterUrl != null) {
+                    String dataUri = loadImageAsDataUri(afterUrl);
+                    if (dataUri != null) {
+                        content.add(Map.of("type", "text", "text", "[AFTER-ACCIDENT DAMAGED PHOTO — ANGLE: " + angle + "] (Compute damageMarkers xPercent/yPercent/wPercent/hPercent on THIS image)"));
+                        content.add(Map.of("type", "image_url", "image_url", Map.of("url", dataUri, "detail", "high")));
+                    }
                 }
+                sentCount++;
             }
             rawText = invokeOpenAiApi(model, apiKey, content);
         } else {
             List<Map<String, Object>> parts = new ArrayList<>();
             parts.add(Map.of("text", prompt));
-            for (String url : baselineUrls.stream().limit(2).toList()) {
-                Map<String, Object> imgPart = loadImageAsInlinePart(url);
-                if (imgPart != null) {
-                    parts.add(Map.of("text", "[BEFORE-ACCIDENT POLICY BASELINE PHOTO]:"));
-                    parts.add(imgPart);
+            Set<String> orderedAngles = new LinkedHashSet<>();
+            orderedAngles.addAll(afterPhotosByAngle.keySet());
+            orderedAngles.addAll(beforePhotosByAngle.keySet());
+            int sentCount = 0;
+            for (String angle : orderedAngles) {
+                if (sentCount >= 4) break;
+                String beforeUrl = beforePhotosByAngle.get(angle);
+                String afterUrl = afterPhotosByAngle.get(angle);
+                if (beforeUrl != null) {
+                    Map<String, Object> imgPart = loadImageAsInlinePart(beforeUrl);
+                    if (imgPart != null) {
+                        parts.add(Map.of("text", "[BEFORE-ACCIDENT POLICY ORIGINAL PHOTO — ANGLE: " + angle + "]"));
+                        parts.add(imgPart);
+                    }
                 }
-            }
-            for (String url : accidentUrls.stream().limit(3).toList()) {
-                Map<String, Object> imgPart = loadImageAsInlinePart(url);
-                if (imgPart != null) {
-                    parts.add(Map.of("text", "[AFTER-ACCIDENT CLAIM PHOTO]:"));
-                    parts.add(imgPart);
+                if (afterUrl != null) {
+                    Map<String, Object> imgPart = loadImageAsInlinePart(afterUrl);
+                    if (imgPart != null) {
+                        parts.add(Map.of("text", "[AFTER-ACCIDENT DAMAGED PHOTO — ANGLE: " + angle + "] (Compute damageMarkers xPercent/yPercent/wPercent/hPercent on THIS image)"));
+                        parts.add(imgPart);
+                    }
                 }
+                sentCount++;
             }
             rawText = invokeGeminiApi(model, apiKey, parts);
         }
