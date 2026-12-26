@@ -741,24 +741,21 @@ public class AiClaimAssistantServiceImpl implements AiClaimAssistantService {
     private record HistoricalBenchmark(BigDecimal minRs, BigDecimal maxRs, String sourceDescription) {}
 
     private HistoricalBenchmark computeHistoricalBenchmark(String vehicleType, double districtMultiplier) {
-        List<GarageEstimate> historical = estimateRepository.findAll().stream()
-                .filter(e -> e.getTotalAmount() != null && (e.getStatus() == EstimateStatus.SELECTED || e.getStatus() == EstimateStatus.SUBMITTED))
-                .filter(e -> vehicleType == null || e.getClaim() == null || e.getClaim().getPolicy() == null
-                        || vehicleType.equalsIgnoreCase(e.getClaim().getPolicy().getVehicleType()))
-                .toList();
+        List<Object[]> rows = estimateRepository.findBenchmarkStatsByVehicleType(
+                vehicleType != null && !vehicleType.isBlank() ? vehicleType.trim() : null);
 
-        if (!historical.isEmpty()) {
-            BigDecimal avg = historical.stream()
-                    .map(GarageEstimate::getTotalAmount)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add)
-                    .divide(BigDecimal.valueOf(historical.size()), 0, RoundingMode.HALF_UP);
-            BigDecimal adjusted = avg.multiply(BigDecimal.valueOf(districtMultiplier));
-            return new HistoricalBenchmark(
-                    adjusted.multiply(BigDecimal.valueOf(0.8)).setScale(0, RoundingMode.HALF_UP),
-                    adjusted.multiply(BigDecimal.valueOf(1.2)).setScale(0, RoundingMode.HALF_UP),
-                    "ClaimEase Live DB (" + historical.size() + " historical " + safe(vehicleType)
-                            + " garage quotes × " + districtMultiplier + "x district factor)"
-            );
+        if (rows != null && !rows.isEmpty() && rows.get(0)[0] != null) {
+            double avgVal = ((Number) rows.get(0)[0]).doubleValue();
+            long count = ((Number) rows.get(0)[1]).longValue();
+            if (count > 0 && avgVal > 0) {
+                BigDecimal adjusted = BigDecimal.valueOf(avgVal * districtMultiplier);
+                return new HistoricalBenchmark(
+                        adjusted.multiply(BigDecimal.valueOf(0.8)).setScale(0, RoundingMode.HALF_UP),
+                        adjusted.multiply(BigDecimal.valueOf(1.2)).setScale(0, RoundingMode.HALF_UP),
+                        "ClaimEase Live DB (" + count + " historical " + safe(vehicleType)
+                                + " garage quotes × " + districtMultiplier + "x district factor)"
+                );
+            }
         }
 
         long baseMin = "MOTORCYCLE".equalsIgnoreCase(vehicleType) || "THREE_WHEELER".equalsIgnoreCase(vehicleType) ? 35000 : 120000;

@@ -8,7 +8,10 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "users")
+@Table(name = "users", indexes = {
+        @Index(name = "idx_user_phone", columnList = "phone"),
+        @Index(name = "idx_user_role_active", columnList = "role, is_active")
+})
 @Getter
 @Setter
 @NoArgsConstructor

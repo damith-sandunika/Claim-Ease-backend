@@ -28,12 +28,18 @@ public class ReportServiceImpl implements ReportService {
     private final ClaimRepository claimRepository;
     private final PaymentRepository paymentRepository;
 
+    private Map<Long, BigDecimal> loadPaymentsForClaims(List<Claim> claims) {
+        if (claims == null || claims.isEmpty()) return Map.of();
+        List<Long> ids = claims.stream().map(Claim::getId).toList();
+        return paymentRepository.findByClaimIdIn(ids).stream()
+                .collect(Collectors.toMap(p -> p.getClaim().getId(), Payment::getAmount, (a, b) -> a));
+    }
+
     @Override
     @Transactional(readOnly = true)
     public ReportSummaryResponse getSummary(LocalDate fromDate, LocalDate toDate, String district, String vehicleType) {
         List<Claim> claims = filterClaims(fromDate, toDate, district, vehicleType);
-        Map<Long, BigDecimal> paidByClaimId = paymentRepository.findAll().stream()
-                .collect(Collectors.toMap(p -> p.getClaim().getId(), Payment::getAmount, (a, b) -> a));
+        Map<Long, BigDecimal> paidByClaimId = loadPaymentsForClaims(claims);
 
         long paidCount = claims.stream().filter(c -> c.getStatus() == ClaimStatus.PAID).count();
         long rejectedCount = claims.stream().filter(c -> c.getStatus() == ClaimStatus.REJECTED).count();
@@ -108,8 +114,7 @@ public class ReportServiceImpl implements ReportService {
     @Transactional(readOnly = true)
     public String exportCsv(LocalDate fromDate, LocalDate toDate, String district, String vehicleType) {
         List<Claim> claims = filterClaims(fromDate, toDate, district, vehicleType);
-        Map<Long, BigDecimal> paidByClaimId = paymentRepository.findAll().stream()
-                .collect(Collectors.toMap(p -> p.getClaim().getId(), Payment::getAmount, (a, b) -> a));
+        Map<Long, BigDecimal> paidByClaimId = loadPaymentsForClaims(claims);
 
         StringBuilder sb = new StringBuilder();
         sb.append("Claim Number,Policy Number,Vehicle Reg,Vehicle Type,District,Status,Suspicious,Approved Amount (Rs.),Paid Amount (Rs.),Created At\n");
