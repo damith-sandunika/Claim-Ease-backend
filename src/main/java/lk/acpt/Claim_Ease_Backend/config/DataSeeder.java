@@ -927,17 +927,17 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     /**
-     * Ensures 1 clean demo account exists for each of the 6 system roles so
-     * Quick Demo Login works reliably on both Web Portal and Mobile App without
-     * seeding dummy claims or overwriting existing user data.
+     * Ensures 1 clean active demo account exists with known Quick-Login credentials
+     * for each of the 6 system roles so Quick Demo Login works reliably on both
+     * Web Portal and Mobile App without seeding dummy claims or deleting user data.
      */
     private void seedDemoRoleAccounts() {
-        String demoHash = passwordEncoder.encode("Password@123");
-        createUser("Nimal Perera", "manager@claimease.lk", demoHash, "+94771112233", null, Role.CLAIMS_MANAGER);
-        createUser("Sanduni Silva", "officer@claimease.lk", demoHash, "+94772223344", null, Role.CLAIMS_OFFICER);
-        User fieldOfficerUser = createUser("Kasun Bandara", "field.officer@claimease.lk", demoHash, "+94773334455", null, Role.ASSESSOR);
-        User garageUser = createUser("Lanka Auto Care", "garage@claimease.lk", demoHash, "+94112345678", null, Role.GARAGE);
-        createUser("Kamal Fernando", "customer@claimease.lk", demoHash, "+94775556677", "199212345678", Role.POLICYHOLDER);
+        upsertDemoUser(adminName, adminEmail, adminPassword, adminPhone, null, Role.ADMIN);
+        upsertDemoUser("Nimal Perera", "manager@claimease.lk", "Password@123", "+94771112233", null, Role.CLAIMS_MANAGER);
+        upsertDemoUser("Sanduni Silva", "officer@claimease.lk", "Password@123", "+94772223344", null, Role.CLAIMS_OFFICER);
+        User fieldOfficerUser = upsertDemoUser("Kasun Bandara", "field.officer@claimease.lk", "Password@123", "+94773334455", null, Role.ASSESSOR);
+        User garageUser = upsertDemoUser("Lanka Auto Care", "garage@claimease.lk", "Password@123", "+94112345678", null, Role.GARAGE);
+        upsertDemoUser("Kamal Fernando", "customer@claimease.lk", "Password@123", "+94775556677", "199212345678", Role.POLICYHOLDER);
 
         if (assessorRepository.findByUserId(fieldOfficerUser.getId()).isEmpty()) {
             assessorRepository.save(Assessor.builder()
@@ -961,6 +961,33 @@ public class DataSeeder implements CommandLineRunner {
                     .isApproved(true)
                     .build());
         }
+    }
+
+    private User upsertDemoUser(String name, String email, String rawPassword, String phone, String nic, Role role) {
+        return userRepository.findByEmailIgnoreCase(email).map(existing -> {
+            boolean dirty = false;
+            if (!Boolean.TRUE.equals(existing.getIsActive())) {
+                existing.setIsActive(true);
+                dirty = true;
+            }
+            if (existing.getRole() != role) {
+                existing.setRole(role);
+                dirty = true;
+            }
+            if (existing.getPasswordHash() == null || !passwordEncoder.matches(rawPassword, existing.getPasswordHash())) {
+                existing.setPasswordHash(passwordEncoder.encode(rawPassword));
+                dirty = true;
+            }
+            return dirty ? userRepository.save(existing) : existing;
+        }).orElseGet(() -> userRepository.save(User.builder()
+                .fullName(name)
+                .email(email)
+                .passwordHash(passwordEncoder.encode(rawPassword))
+                .phone(phone)
+                .nicNumber(nic)
+                .role(role)
+                .isActive(true)
+                .build()));
     }
 
     private RepairCostBenchmark bench(
